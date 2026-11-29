@@ -1,7 +1,7 @@
 name: mialuna
 description: "Mialuna — Your moments, under the same moon. A visual social network powered by Nostr."
 publish_to: 'none'
-version: 0.28.0+20
+version: 0.29.0+21
 
 environment:
   sdk: ^3.13.7

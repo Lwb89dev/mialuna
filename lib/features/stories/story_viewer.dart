@@ -16,7 +16,8 @@ import '../explore/hashtag_link.dart';
 import '../feed/widgets/hashtag_text.dart';
 import '../feed/widgets/inline_video.dart';
 import '../feed/widgets/nostr_image.dart';
-import '../feed/widgets/post_card.dart' show PostScreen, closeFriendsGreen;
+import '../feed/widgets/post_card.dart'
+    show PostScreen, PostTime, closeFriendsGreen;
 import '../messages/send_to_sheet.dart';
 import '../messages/share_utils.dart';
 import '../profile/profile_screen.dart';
@@ -506,7 +507,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
               onHashtagTap: _openHashtag,
             ),
           ),
-          // A fade under the bars and the name, so they read on a bright sky.
+          // A fade keeps the header readable over bright media.
           Positioned(
             top: 0,
             left: 0,
@@ -559,6 +560,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
               children: [
                 // Who posted it: a tap opens their profile.
                 Expanded(
+                  flex: 2,
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Semantics(
@@ -576,19 +578,22 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
                             ),
                             const SizedBox(width: 8),
                             Flexible(
-                              child: AuthorName(
-                                pubkey: _group.author,
-                                tappable: false,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                  shadows: [
-                                    Shadow(
-                                      blurRadius: 4,
-                                      color: Colors.black54,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  AuthorName(
+                                    pubkey: _group.author,
+                                    tappable: false,
+                                    style: _captionStyle.copyWith(
+                                      fontWeight: FontWeight.w600,
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  PostTime(
+                                    createdAt: story.createdAt,
+                                    style: _captionStyle.copyWith(fontSize: 12),
+                                  ),
+                                ],
                               ),
                             ),
                           ],

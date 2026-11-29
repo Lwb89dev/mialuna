@@ -19,6 +19,7 @@ import 'package:mialuna/features/feed/widgets/post_card.dart';
 import 'package:mialuna/features/messages/send_to_sheet.dart';
 import 'package:mialuna/features/messages/share_utils.dart';
 import 'package:mialuna/features/private/private_delivery.dart';
+import 'package:mialuna/features/stories/post_story.dart';
 import 'package:mialuna/features/stories/stories_controller.dart';
 import 'package:mialuna/features/stories/story_receipts.dart';
 import 'package:mialuna/features/stories/story_viewer.dart';
@@ -172,6 +173,36 @@ void main() {
       StoryGroup(author: _author, stories: [story]),
     ],
   );
+
+  testWidgets('a shared photo without a caption ends at the image', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final photo = await decodeImageFromList(_png());
+      addTearDown(photo.dispose);
+      final empty = await drawPostCard(
+        name: 'Marco',
+        caption: '  ',
+        media: photo,
+      );
+      final captioned = await drawPostCard(
+        name: 'Marco',
+        caption: 'Tramonto',
+        media: photo,
+      );
+
+      img.Pixel nearBottom(PostCardImage card) {
+        final image = img.decodeJpg(card.bytes)!;
+        final bottom = ((card.area.top + card.area.height) * image.height)
+            .round();
+        return image.getPixel(image.width ~/ 2, bottom - 12);
+      }
+
+      expect(empty.area.height, lessThan(captioned.area.height));
+      expect(nearBottom(empty).luminance, lessThan(80));
+      expect(nearBottom(captioned).luminance, greaterThan(200));
+    });
+  });
 
   testWidgets('tapping the preview of a post opens the post', (tester) async {
     final linked = _event(_linkedId, kind: NostrKinds.picture);

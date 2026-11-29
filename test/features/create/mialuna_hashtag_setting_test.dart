@@ -13,6 +13,7 @@ import 'package:mialuna/core/nostr/relay_pool.dart';
 import 'package:mialuna/core/nostr/signer.dart';
 import 'package:mialuna/core/storage/local_cache.dart';
 import 'package:mialuna/features/create/create_controller.dart';
+import 'package:mialuna/features/notifications/notifications_controller.dart';
 import 'package:mialuna/features/private/close_friends.dart';
 import 'package:mialuna/features/settings/settings_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,8 +59,8 @@ void main() {
 
   tearDown(() => relay.stop());
 
-  ProviderContainer app() {
-    final dir = Directory.systemTemp.createTempSync('mialuna_hashtag_');
+  ProviderContainer app({Directory? dir}) {
+    dir ??= Directory.systemTemp.createTempSync('mialuna_hashtag_');
     final container = ProviderContainer(
       overrides: [
         authProvider.overrideWith(() => _FixedAuth(signer)),
@@ -89,9 +90,10 @@ void main() {
   });
 
   test(
-    'publishing without the official hashtag changes content and tags',
+    'publishing without the hashtag still enables post notifications',
     () async {
-      final container = app();
+      final dir = Directory.systemTemp.createTempSync('mialuna_hashtag_');
+      final container = app(dir: dir);
       await container
           .read(settingsProvider.notifier)
           .setAddMialunaHashtag(false);
@@ -113,6 +115,27 @@ void main() {
       expect(
         event.tagsNamed('t').map((tag) => tag[1].toLowerCase()),
         isNot(contains('mialuna')),
+      );
+
+      final reactor = RecordingSigner.generate();
+      final reaction = await signed(
+        reactor,
+        kind: NostrKinds.reaction,
+        content: '+',
+        tags: [
+          ['e', event.id],
+          ['p', event.pubkey],
+        ],
+      );
+      relay.add(reaction);
+      final restarted = app(dir: dir);
+      restarted.listen(notificationsProvider, (_, _) {});
+      await eventually(
+        () => restarted.read(notificationsProvider).items.isNotEmpty,
+      );
+      expect(
+        restarted.read(notificationsProvider).items.single.event,
+        reaction,
       );
     },
   );

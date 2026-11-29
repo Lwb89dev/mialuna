@@ -86,9 +86,10 @@ Mialuna implements and with which conventions.
 - History older than the first sync on a device is not counted as unread —
   not even briefly while the inbox is still loading.
 - The number on the paper plane of Home is the count of unread messages; the
-  bell counts notifications (reactions, comments, zaps, new followers) newer
-  than the last time the notifications screen was open. A follower's updated
-  follow list is not a new follower, and a `-` reaction is not a notification.
+  bell counts reactions, comments and zaps on your Mialuna posts that arrived
+  after the last time you opened the notifications screen. The target has to
+  resolve to one of your media posts. Mialuna records the IDs it publishes on
+  the device and recognises older posts by `#mialuna`.
 
 ## Story views
 
@@ -141,9 +142,9 @@ check that the receipt was issued by the recipient's Lightning provider
 (`nostrPubkey` of their LNURL), so a receipt proves who *claims* to have paid,
 not that a payment happened.
 
-The Android notifications of the app (reaction, comment, zap, follower,
-private message) are produced on the device from these same events: there is
-no push service. A private-message notification carries only the sender.
+Android notifications for post activity and private messages are produced on
+the device from these same events. A private-message notification carries
+only the sender.
 
 ## Web of trust
 

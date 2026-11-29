@@ -31,6 +31,7 @@ void main() {
   late NsecSigner carol;
   late Directory dir; // survives an "app restart" inside one test
   late int now;
+  late NostrEvent mialunaPost;
 
   ProviderContainer app() {
     final container = ProviderContainer(
@@ -63,7 +64,7 @@ void main() {
     content: content,
     createdAt: at ?? now,
     tags: [
-      ['e', postId ?? 'a' * 64],
+      ['e', postId ?? mialunaPost.id],
       ['p', me.publicKey],
     ],
   );
@@ -79,20 +80,42 @@ void main() {
     content: text,
     createdAt: at ?? now,
     tags: [
-      ['E', postId ?? 'a' * 64],
+      ['E', postId ?? mialunaPost.id],
       ['p', me.publicKey],
     ],
   );
 
-  Future<NostrEvent> follows(Signer from, {int? at, String? also}) => signed(
-    from,
-    kind: NostrKinds.followList,
-    createdAt: at ?? now,
+  Future<NostrEvent> postBy(Signer author, {bool branded = false}) => signed(
+    author,
+    createdAt: now - 7200,
     tags: [
-      ['p', me.publicKey],
-      if (also != null) ['p', also],
+      ['imeta', 'url https://cdn.example.com/moment.jpg', 'm image/jpeg'],
+      if (branded) ['t', 'mialuna'],
     ],
   );
+
+  Future<NostrEvent> zap(String? postId, {String? receiptTarget}) async {
+    final request = await signed(
+      bob,
+      kind: NostrKinds.zapRequest,
+      content: 'grazie',
+      tags: [
+        ['p', me.publicKey],
+        ['amount', '21000'],
+        if (postId != null) ['e', postId],
+      ],
+    );
+    return signed(
+      _newSigner(),
+      kind: NostrKinds.zapReceipt,
+      createdAt: now + 10,
+      tags: [
+        ['p', me.publicKey],
+        if (receiptTarget ?? postId case final target?) ['e', target],
+        ['description', jsonEncode(request.toJson())],
+      ],
+    );
+  }
 
   /// Waits until the controller has subscribed (history delivered).
   Future<void> ready(ProviderContainer c, {int items = 0}) async {
@@ -113,6 +136,8 @@ void main() {
     carol = _newSigner();
     dir = Directory.systemTemp.createTempSync('mialuna_notif_');
     now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    mialunaPost = await postBy(me, branded: true);
+    relay.add(mialunaPost);
   });
 
   tearDown(() => relay.stop());
@@ -120,17 +145,15 @@ void main() {
   test('on first use everything already there counts as seen', () async {
     relay.add(await reaction(bob, at: now - 3600));
     relay.add(await comment(carol, 'bella!', at: now - 1800));
-    relay.add(await follows(bob, at: now - 7200));
 
     final c = app();
-    await ready(c, items: 3);
+    await ready(c, items: 2);
 
-    expect(read(c).items, hasLength(3));
+    expect(read(c).items, hasLength(2));
     expect(read(c).unreadCount, 0);
     expect(read(c).items.map((n) => n.kind), [
       NotificationKind.comment,
       NotificationKind.reaction,
-      NotificationKind.follow,
     ], reason: 'newest first');
   });
 
@@ -171,24 +194,6 @@ void main() {
     await eventually(() => read(again).unreadCount == 1);
   });
 
-  test('a follower who updates their list is not a new follower', () async {
-    relay.add(await follows(bob, at: now - 7200));
-    final c = app();
-    await ready(c, items: 1);
-
-    // Bob follows somebody else: his follow list is republished.
-    relay.push(await follows(bob, at: now + 5, also: carol.publicKey));
-    // Carol really does follow us now.
-    relay.push(await follows(carol, at: now + 6));
-    await eventually(() => read(c).items.length == 2);
-
-    expect(read(c).items.map((n) => n.actor).toSet(), {
-      bob.publicKey,
-      carol.publicKey,
-    }, reason: 'one entry per follower');
-    expect(read(c).unreadCount, 1, reason: 'only Carol is new');
-  });
-
   test('someone you block disappears from the list and the count', () async {
     final c = app();
     await ready(c);
@@ -202,34 +207,15 @@ void main() {
   });
 
   test('a zap is about the person who paid, not the wallet service', () async {
-    final wallet = _newSigner();
-    final request = await signed(
-      bob,
-      kind: NostrKinds.zapRequest,
-      content: 'grazie',
-      tags: [
-        ['p', me.publicKey],
-        ['amount', '21000'],
-      ],
-    );
-    relay.add(
-      await signed(
-        wallet,
-        kind: NostrKinds.zapReceipt,
-        createdAt: now - 60,
-        tags: [
-          ['p', me.publicKey],
-          ['description', jsonEncode(request.toJson())],
-        ],
-      ),
-    );
+    relay.add(await zap(mialunaPost.id));
     final c = app();
     await ready(c, items: 1);
 
-    final zap = read(c).items.single;
-    expect(zap.kind, NotificationKind.zap);
-    expect(zap.actor, bob.publicKey);
-    expect(zap.zap!.amountSats, 21);
+    final item = read(c).items.single;
+    expect(item.kind, NotificationKind.zap);
+    expect(item.actor, bob.publicKey);
+    expect(item.zap!.amountSats, 21);
+    expect(item.postId, mialunaPost.id);
 
     await c.read(blockProvider.notifier).block(bob.publicKey);
     await eventually(() => read(c).items.isEmpty);
@@ -245,6 +231,7 @@ void main() {
       'kind': NostrKinds.zapRequest,
       'tags': [
         ['p', me.publicKey],
+        ['e', mialunaPost.id],
         ['amount', '999000000'],
       ],
       'content': 'sono io',
@@ -257,41 +244,55 @@ void main() {
         createdAt: now - 60,
         tags: [
           ['p', me.publicKey],
+          ['e', mialunaPost.id],
           ['description', jsonEncode(forged)],
         ],
       ),
     );
+    relay.add(await reaction(bob, at: now - 30));
     final c = app();
     await ready(c, items: 1);
-    final item = read(c).items.single;
-    expect(item.zap, isNull, reason: 'no amount, no sender is believed');
-    expect(item.actor, wallet.publicKey, reason: 'the wallet service, not Bob');
+    expect(read(c).items.single.kind, NotificationKind.reaction);
+  });
+
+  test('only interactions on your Mialuna posts reach the bell', () async {
+    final external = await postBy(me);
+    final someoneElses = await postBy(carol, branded: true);
+    relay.add(external);
+    relay.add(someoneElses);
+    relay.add(await reaction(bob, postId: external.id));
+    relay.add(await comment(bob, 'external', postId: external.id));
+    relay.add(await zap(external.id));
+    relay.add(await zap(null));
+    relay.add(await zap(external.id, receiptTarget: mialunaPost.id));
+    relay.add(await reaction(bob, postId: someoneElses.id));
+    relay.add(await reaction(bob, postId: 'a' * 64));
+    relay.add(await reaction(bob));
+
+    final c = app();
+    await ready(c, items: 1);
+
+    expect(read(c).items.single.postId, mialunaPost.id);
+    expect(read(c).items.single.kind, NotificationKind.reaction);
   });
 
   test('reactions and comments resolve the moment they refer to', () async {
-    final post = await signed(
-      me,
-      createdAt: now - 7200,
-      tags: [
-        ['imeta', 'url https://cdn.example.com/moment.jpg', 'm image/jpeg'],
-      ],
-    );
-    relay.add(post);
-    relay.add(await reaction(bob, postId: post.id, at: now - 60));
-    relay.add(await comment(carol, 'bella!', postId: post.id, at: now - 30));
+    final post = mialunaPost;
+    final reply = await comment(carol, 'bella!', at: now - 30);
+    relay.add(await reaction(bob, at: now - 60));
+    relay.add(reply);
+    relay.add(await reaction(bob, postId: reply.id, at: now - 20));
     final c = app();
-    await ready(c, items: 2);
+    await ready(c, items: 3);
 
     final items = read(c).items;
-    expect(items.map((item) => item.postId), [post.id, post.id]);
+    expect(items.map((item) => item.postId), [reply.id, post.id, post.id]);
     final resolved = await c.read(notificationPostProvider(post.id).future);
     expect(resolved?.id, post.id);
     expect(resolved?.media.single.url, 'https://cdn.example.com/moment.jpg');
     expect(c.read(eventStoreProvider).byId(post.id), post);
 
-    final viaComment = await c.read(
-      notificationPostProvider(items.first.event.id).future,
-    );
+    final viaComment = await c.read(notificationPostProvider(reply.id).future);
     expect(viaComment?.id, post.id, reason: 'a comment like finds its root');
   });
 }

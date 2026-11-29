@@ -46,9 +46,9 @@ centralized platform.
 - **Private messages** — NIP-17 (gift-wrapped, NIP-44), with one-tap
   forwarding of photos, videos, reels and stories from Home
 - **Notifications** — red counts on the bell and the paper plane, and real
-  Android notifications for reactions, comments, zaps, followers and messages
-  while the app is in the background (made on the phone: no push server;
-  message notifications never show the text)
+  Android notifications for reactions, comments and zaps on your Mialuna
+  posts, plus private messages, while the app is in the background. The
+  phone generates them locally. Message notifications omit the message text.
 - **Authentication** — Amber (NIP-55, Android), remote signers (NIP-46
   bunker), nsec advanced fallback, read-only guest mode
 - **Media uploads** — Blossom (kind 24242 authorization, SHA-256 content

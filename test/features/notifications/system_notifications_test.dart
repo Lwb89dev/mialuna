@@ -16,7 +16,6 @@ import 'package:mialuna/core/notify/system_notifier.dart';
 import 'package:mialuna/core/storage/local_cache.dart';
 import 'package:mialuna/features/messages/chat_screen.dart';
 import 'package:mialuna/features/messages/dm_controller.dart';
-import 'package:mialuna/features/notifications/notification_settings.dart';
 import 'package:mialuna/features/notifications/notifications_controller.dart';
 import 'package:mialuna/features/notifications/notifications_screen.dart';
 import 'package:mialuna/features/notifications/system_notifications.dart';
@@ -70,6 +69,7 @@ void main() {
   late _FakeNotifier phone;
   late Directory dir;
   late int now;
+  late NostrEvent mialunaPost;
 
   ProviderContainer app({bool foreground = false}) {
     final c = ProviderContainer(
@@ -107,17 +107,21 @@ void main() {
     return c;
   }
 
-  Future<NostrEvent> reaction(Signer from, {int? at, String content = '+'}) =>
-      signed(
-        from,
-        kind: NostrKinds.reaction,
-        content: content,
-        createdAt: at ?? now + 5,
-        tags: [
-          ['e', 'a' * 64],
-          ['p', me.publicKey],
-        ],
-      );
+  Future<NostrEvent> reaction(
+    Signer from, {
+    int? at,
+    String content = '+',
+    String? postId,
+  }) => signed(
+    from,
+    kind: NostrKinds.reaction,
+    content: content,
+    createdAt: at ?? now + 5,
+    tags: [
+      ['e', postId ?? mialunaPost.id],
+      ['p', me.publicKey],
+    ],
+  );
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -128,6 +132,14 @@ void main() {
     phone = _FakeNotifier();
     dir = Directory.systemTemp.createTempSync('mialuna_sysnotif_');
     now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    mialunaPost = await signed(
+      me,
+      tags: [
+        ['imeta', 'url https://cdn.example.com/moment.jpg', 'm image/jpeg'],
+        ['t', 'mialuna'],
+      ],
+    );
+    relay.add(mialunaPost);
     for (final s in [bob, carol]) {
       relay.add(
         await signed(
@@ -152,12 +164,18 @@ void main() {
 
   tearDown(() => relay.stop());
 
-  group('reactions, comments, zaps and followers', () {
+  group('reactions, comments and zaps', () {
     test('what was already waiting at start-up is not announced', () async {
+      await LocalCache(
+        directory: dir,
+      ).writeJson('notifications_${me.publicKey}.json', {'seen': now - 7200});
+      relay.reqDelay = const Duration(milliseconds: 600);
       relay.add(await reaction(bob, at: now - 3600));
       relay.add(await reaction(carol, at: now - 1800));
       final c = await running();
       await eventually(() => c.read(notificationsProvider).items.length == 2);
+      expect(c.read(notificationsProvider).unreadCount, 2);
+      await Future<void>.delayed(const Duration(milliseconds: 800));
       expect(phone.shown, isEmpty);
     });
 
@@ -187,7 +205,7 @@ void main() {
           content: 'che bel tramonto',
           createdAt: now + 5,
           tags: [
-            ['E', 'a' * 64],
+            ['E', mialunaPost.id],
             ['p', me.publicKey],
           ],
         ),
@@ -231,19 +249,9 @@ void main() {
     );
 
     test('with the web of trust on, strangers do not ring the phone', () async {
-      final friend = newSigner();
       relay.add(
         await signed(
           me,
-          kind: NostrKinds.followList,
-          tags: [
-            ['p', friend.publicKey],
-          ],
-        ),
-      );
-      relay.add(
-        await signed(
-          friend,
           kind: NostrKinds.followList,
           tags: [
             ['p', bob.publicKey],
@@ -254,24 +262,17 @@ void main() {
       c.listen(notificationsProvider, (_, _) {});
       c.listen(followListProvider, (_, _) {});
       await c.read(webOfTrustProvider.notifier).setEnabled(true);
-      await eventually(() => relay.reqCount >= 3);
+      await eventually(
+        () => c.read(followListProvider).contains(bob.publicKey),
+      );
       await Future<void>.delayed(const Duration(milliseconds: 700));
 
       relay.push(await reaction(carol)); // a stranger
-      relay.push(
-        await signed(
-          carol,
-          kind: NostrKinds.followList,
-          createdAt: now + 6,
-          tags: [
-            ['p', me.publicKey],
-          ],
-        ),
-      ); // a new follower: still news
+      relay.push(await reaction(bob, at: now + 6)); // in the network
       await eventually(() => phone.shown.isNotEmpty);
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(phone.shown, hasLength(1));
-      expect(phone.shown.single.body, AppStrings.current.startedFollowingYou);
+      expect(phone.shown.single.title, 'bob');
     });
 
     test('a flood becomes one notification that counts', () async {
@@ -298,75 +299,38 @@ void main() {
     });
   });
 
-  group('new followers', () {
-    Future<NostrEvent> follow(Signer from) => signed(
-      from,
-      kind: NostrKinds.followList,
-      createdAt: now + 5,
-      tags: [
-        ['p', me.publicKey],
-      ],
-    );
-
-    List<NotificationKind> kinds(ProviderContainer c) => [
-      for (final n in c.read(notificationsProvider).items) n.kind,
-    ];
-
-    test('are shown, counted and announced by default', () async {
+  test(
+    'a new follower and a reaction to an external post are silent',
+    () async {
       final c = await running();
-      expect(c.read(newFollowersNotificationsProvider), true);
-      relay.push(await follow(bob));
-      await eventually(() => phone.shown.isNotEmpty);
-      expect(kinds(c), [NotificationKind.follow]);
-      expect(c.read(notificationsProvider).unreadCount, 1);
-      expect(phone.shown.single.body, AppStrings.current.startedFollowingYou);
-    });
-
-    test('switched off: not listed, not counted, not on the phone', () async {
-      final c = await running();
-      await c.read(newFollowersNotificationsProvider.notifier).set(false);
-      relay.push(await follow(bob));
-      relay.push(await follow(carol));
-      // A like still comes through: once it is here, the follows were seen.
+      final external = await signed(
+        me,
+        tags: [
+          ['imeta', 'url https://cdn.example.com/other.jpg', 'm image/jpeg'],
+        ],
+      );
+      relay.add(external);
+      relay.push(await reaction(carol, postId: external.id));
+      relay.push(
+        await signed(
+          carol,
+          kind: NostrKinds.followList,
+          createdAt: now + 6,
+          tags: [
+            ['p', me.publicKey],
+          ],
+        ),
+      );
       relay.push(await reaction(bob, at: now + 9));
       await eventually(() => phone.shown.isNotEmpty);
       await Future<void>.delayed(const Duration(milliseconds: 300));
 
-      expect(kinds(c), [NotificationKind.reaction]);
+      expect(c.read(notificationsProvider).items.single.postId, mialunaPost.id);
       expect(c.read(notificationsProvider).unreadCount, 1);
       expect(phone.shown, hasLength(1));
-      expect(phone.shown.single.body, AppStrings.current.reactedToYourMoment);
-    });
-
-    test(
-      'switched off after they arrived, they go; back on, they return',
-      () async {
-        final c = await running();
-        relay.push(await follow(bob));
-        await eventually(() => kinds(c).contains(NotificationKind.follow));
-
-        await c.read(newFollowersNotificationsProvider.notifier).set(false);
-        await eventually(() => kinds(c).isEmpty);
-        expect(c.read(notificationsProvider).unreadCount, 0);
-
-        await c.read(newFollowersNotificationsProvider.notifier).set(true);
-        await eventually(() => kinds(c).contains(NotificationKind.follow));
-      },
-    );
-
-    test('the choice is remembered', () async {
-      final c = app();
-      await c.read(newFollowersNotificationsProvider.notifier).set(false);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('mialuna_notify_new_followers'), false);
-
-      final again = app();
-      again.read(newFollowersNotificationsProvider);
-      await eventually(
-        () => again.read(newFollowersNotificationsProvider) == false,
-      );
-    });
-  });
+      expect(phone.shown.single.title, 'bob');
+    },
+  );
 
   group('private messages', () {
     Future<NostrEvent> dm(Signer from, String text, int at) => GiftWrap.wrap(

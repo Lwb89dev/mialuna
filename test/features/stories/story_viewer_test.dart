@@ -115,14 +115,14 @@ Uint8List _picture() {
 int _n = 0;
 
 /// A close-friends story by [author] whose picture is at [url].
-MediaPost _story(String author, String url) {
+MediaPost _story(String author, String url, {int? createdAt}) {
   final id = '${++_n}'.padLeft(64, '0');
   final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
   return MediaPost.tryParse(
     NostrEvent(
       id: id,
       pubkey: author,
-      createdAt: now - 60,
+      createdAt: createdAt ?? now - 60,
       kind: NostrKinds.picture,
       tags: [
         [
@@ -166,6 +166,7 @@ void main() {
     Signer? as,
     String? author,
     PostDeletion? deletion,
+    int Function()? clock,
     bool realReporter = false,
     Future<void>? failLater,
   }) async {
@@ -176,6 +177,7 @@ void main() {
           relayPoolProvider.overrideWithValue(RelayPool(const [])),
           localCacheProvider.overrideWithValue(LocalCache(directory: tmp)),
           authProvider.overrideWith(() => _FixedAuth(as ?? _viewer)),
+          if (clock != null) unixClockProvider.overrideWithValue(clock),
           privateMediaProvider.overrideWithValue(
             _Media(pictures, failLater: failLater),
           ),
@@ -251,6 +253,44 @@ void main() {
   }
 
   Set<String> seen() => container.read(seenStoriesProvider);
+
+  testWidgets('the header shows the publication time of the active story', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final author = _viewer.publicKey;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final older = _story(
+      author,
+      'https://x.example/older',
+      createdAt: now - 7200,
+    );
+    final newer = _story(
+      author,
+      'https://x.example/newer',
+      createdAt: now - 420,
+    );
+    await open(
+      tester,
+      [older, newer],
+      {
+        for (final story in [older, newer]) story.media.first.url: _picture(),
+      },
+      author: author,
+      clock: () => now,
+    );
+
+    final l10n = tester.element(find.byType(StoryViewerScreen)).l10n;
+    expect(find.text(l10n.hoursAgo(2)), findsOneWidget);
+
+    await tester.tapAt(const Offset(280, 320));
+    await tester.pump();
+
+    expect(find.text(l10n.hoursAgo(2)), findsNothing);
+    expect(find.text(l10n.minutesAgo(7)), findsOneWidget);
+    await finish(tester);
+  });
 
   testWidgets(
     'your own story can be deleted from the viewer, which then closes',

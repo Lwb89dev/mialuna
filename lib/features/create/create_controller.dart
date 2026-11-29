@@ -652,6 +652,11 @@ class ComposerController extends Notifier<ComposerState> {
         tags: tags,
         content: caption,
       );
+      if (!isStory) {
+        await ref
+            .read(localCacheProvider)
+            .rememberPublishedPost(event.pubkey, event.id);
+      }
       final report = await ref.read(relayPoolProvider).publish(event);
       if (!report.publishedSomewhere) {
         final why = report.firstFailureReason;
@@ -664,8 +669,10 @@ class ComposerController extends Notifier<ComposerState> {
         return false;
       }
       // A story never used the post draft; leave the post's draft alone.
-      if (!isStory) await ref.read(localCacheProvider).deleteDraft(_draftKey);
-      if (isStory) {
+      if (!isStory) {
+        ref.read(eventStoreProvider).add(event);
+        await ref.read(localCacheProvider).deleteDraft(_draftKey);
+      } else {
         // What was chosen here is written down before anything else can note
         // the story without it.
         final story = MediaPost.tryParse(event);

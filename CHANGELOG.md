@@ -5,6 +5,27 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-11-29 — Story timestamps and quieter notifications
+
+### Added
+
+- The story viewer shows how long ago each story was published, below the
+  author's name.
+
+### Changed
+
+- The activity bell and Android social notifications now show reactions,
+  comments and zaps on your Mialuna posts. New followers and profile zaps are
+  silent. Direct messages still notify as before.
+- Mialuna records which posts it publishes on this device, so new posts can
+  receive notifications with the optional hashtag turned off. For posts with
+  no local record, Mialuna uses `#mialuna` to identify them.
+
+### Fixed
+
+- When you share a post with no caption to a story, the preview ends at the
+  image and keeps the author header above it.
+
 ## [0.28.0] — 2026-11-28 — Stories on profiles
 
 ### Added

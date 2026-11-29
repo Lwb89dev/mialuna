@@ -71,9 +71,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       return _NotificationTile(
                         item: n,
                         highlighted:
-                            _seenAtOpen > 0 &&
-                            n.isNew &&
-                            n.createdAt > _seenAtOpen,
+                            _seenAtOpen > 0 && n.createdAt > _seenAtOpen,
                       );
                     },
                   ),
@@ -112,10 +110,6 @@ class _NotificationTile extends ConsumerWidget {
                 item.zap!.comment.isNotEmpty ? ': ${item.zap!.comment}' : '',
               )
             : l10n.sentYouZap,
-      ),
-      NotificationKind.follow => (
-        Icons.person_add_alt,
-        l10n.startedFollowingYou,
       ),
     };
     return ListTile(

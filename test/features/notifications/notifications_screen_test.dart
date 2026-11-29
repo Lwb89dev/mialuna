@@ -80,7 +80,6 @@ void main() {
       event: comment,
       kind: NotificationKind.comment,
       actor: bob.publicKey,
-      isNew: false,
     );
     late ProviderContainer container;
 

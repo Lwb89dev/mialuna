@@ -225,13 +225,21 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 600));
 
         final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        final post = await signed(
+          me,
+          tags: [
+            ['imeta', 'url https://cdn.example.com/moment.jpg', 'm image/jpeg'],
+            ['t', 'mialuna'],
+          ],
+        );
+        relay.add(post);
         Future<NostrEvent> comment(Signer from, String text, int at) => signed(
           from,
           kind: NostrKinds.comment,
           content: text,
           createdAt: at,
           tags: [
-            ['E', 'a' * 64],
+            ['E', post.id],
             ['p', me.publicKey],
           ],
         );
@@ -251,29 +259,6 @@ void main() {
         expect(authors, isNot(contains(stranger.publicKey)));
       },
     );
-
-    test('notifications: a new follower is shown even if a stranger', () async {
-      final c = await trustedApp();
-      c.listen(notificationsProvider, (_, _) {});
-      await eventually(() => relay.reqCount >= 1);
-      await Future<void>.delayed(const Duration(milliseconds: 600));
-      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      relay.push(
-        await signed(
-          stranger,
-          kind: NostrKinds.followList,
-          createdAt: now + 5,
-          tags: [
-            ['p', me.publicKey],
-          ],
-        ),
-      );
-      await eventually(() => c.read(notificationsProvider).items.isNotEmpty);
-      expect(
-        c.read(notificationsProvider).items.single.kind,
-        NotificationKind.follow,
-      );
-    });
 
     Future<NostrEvent> dm(Signer from, String text, int at) => GiftWrap.wrap(
       signer: from,

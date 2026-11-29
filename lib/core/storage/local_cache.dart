@@ -87,6 +87,28 @@ class LocalCache {
   static String storyReceiptsFile(String pubkey) =>
       'story_receipts_$pubkey.json';
 
+  static String _publishedPostsFile(String pubkey) =>
+      'published_posts_$pubkey.json';
+
+  static Set<String> _postIds(Object? json) =>
+      json is List ? json.whereType<String>().toSet() : <String>{};
+
+  /// Records the origin of a post without adding anything to the Nostr event.
+  Future<void> rememberPublishedPost(String pubkey, String id) async {
+    try {
+      final file = await _file(_publishedPostsFile(pubkey));
+      await _exclusive(file, () async {
+        final ids = _postIds(await _readNow(file));
+        if (ids.add(id)) await _writeNow(file, ids.toList());
+      });
+    } catch (_) {
+      // A cache failure should not prevent publication.
+    }
+  }
+
+  Future<bool> wasPostPublishedHere(String pubkey, String id) async =>
+      _postIds(await readJson(_publishedPostsFile(pubkey))).contains(id);
+
   /// The files that hold one account's data on this device: decrypted
   /// messages, close-friends posts and list, follows, notifications, story
   /// views, story receipts waiting to be sent, own stories waiting to be taken
@@ -98,6 +120,7 @@ class LocalCache {
     'close_friends_$pubkey.json',
     'follows_$pubkey.json',
     'notifications_$pubkey.json',
+    _publishedPostsFile(pubkey),
     'story_views_$pubkey.json',
     storyReceiptsFile(pubkey),
     'story_cleanup_$pubkey.json',

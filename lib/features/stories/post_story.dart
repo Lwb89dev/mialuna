@@ -198,7 +198,7 @@ Future<PostCardImage> drawPostCard({
           maxWidth: _cardWidth - 2 * _padding,
           maxLines: 3,
         );
-  final footer = text == null ? _padding : text.height + 2 * _padding;
+  final footer = text == null ? 0.0 : text.height + 2 * _padding;
   final card = Rect.fromLTWH(
     (_width - _cardWidth) / 2,
     ((_height - _header - mediaHeight - footer) / 2).roundToDouble(),
@@ -252,11 +252,14 @@ Future<PostCardImage> drawPostCard({
     _cardWidth,
     mediaHeight,
   );
+  canvas.save();
+  canvas.clipRRect(shapeOfCard);
   if (media == null) {
     canvas.drawRect(area, Paint()..color = MialunaColors.darkCharcoal);
   } else {
     _cover(canvas, media, area);
   }
+  canvas.restore();
   final mark = hidden
       ? Icons.visibility_off_outlined
       : video

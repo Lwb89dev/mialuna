@@ -277,14 +277,18 @@ messages and comments (incognito mode, where the keyboard supports it).
 
 ## Notifications on your phone
 
-Mialuna shows an Android notification when a reaction, comment, zap, follower
-or private message arrives while the app is in the background but still
-running. They are made on the phone from the events it receives from your
-relays: **there is no push server, no Firebase / Google messaging and no
-Mialuna account that learns anything**. A message notification never contains
-the message — only who wrote — and on the lock screen it reads just "New
-private message". Notifications are limited to a handful per minute, are
-cleared when you open the app, and can be turned off in Settings → System
+Mialuna shows Android notifications for reactions, comments and zaps on your
+Mialuna posts and for private messages that arrive while the app is in the
+background and still running. Your device records the IDs of the posts you
+publish here so notifications also work with the optional hashtag turned off.
+That list is removed when you sign out. For older posts, the app uses the
+`#mialuna` hashtag to recognise them. They are made on the phone from the
+events it receives from your relays: **there is no push server, no Firebase /
+Google messaging and no Mialuna account that learns anything**. A message
+notification never contains the message — only who wrote — and on the lock
+screen it reads just "New private message". Notifications are limited to a
+handful per minute, are cleared when you open the app, and can be turned off
+in Settings → System
 notifications or in Android's settings. Because Android stops apps that sit
 idle for long, they arrive only while Mialuna is still alive.
 
