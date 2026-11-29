@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/providers.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../l10n/strings.dart';
 import '../stories/story_text_editor.dart';
@@ -188,15 +189,21 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     );
   }
 
+  static bool _canPublish(
+    ComposerState state,
+    bool guest,
+    CloseFriendsState friends,
+  ) =>
+      state.canPublish &&
+      !guest &&
+      (state.audience == Audience.public || friends.members.isNotEmpty);
+
   Widget _publishAction(
     ComposerState state,
     bool guest,
     CloseFriendsState friends,
   ) {
-    final enabled =
-        state.canPublish &&
-        !guest &&
-        (state.audience == Audience.public || friends.members.isNotEmpty);
+    final enabled = _canPublish(state, guest, friends);
     return Align(
       alignment: AlignmentDirectional.centerEnd,
       child: FittedBox(
@@ -219,7 +226,27 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     );
   }
 
+  /// The same Publish as in the bar, at the end of the form: after writing
+  /// the caption it is right under your thumb, not back at the top.
+  Widget _publishButton(
+    ComposerState state,
+    bool guest,
+    CloseFriendsState friends,
+  ) {
+    final enabled = _canPublish(state, guest, friends);
+    return FilledButton.icon(
+      key: const ValueKey('publish-bottom'),
+      onPressed: enabled ? _publish : null,
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+      icon: state.isPublishing
+          ? _publishSpinner()
+          : const Icon(Icons.send_rounded),
+      label: Text(context.l10n.publish),
+    );
+  }
+
   Future<void> _publish() async {
+    FocusScope.of(context).unfocus();
     final ok = await ref.read(composerProvider.notifier).publish();
     if (!mounted) return;
     if (ok) {
@@ -228,6 +255,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(notice ?? context.l10n.momentPublished)),
       );
+      // Home opens at the top, where the new post (or story ring) is.
+      ref.read(homeScrollTopProvider.notifier).state++;
       context.go('/home');
     }
   }
@@ -598,6 +627,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ],
+          const SizedBox(height: 16),
+          _publishButton(state, auth.isGuest, friends),
         ],
       ),
     );

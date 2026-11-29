@@ -91,6 +91,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   /// Tapping Home while already on Home: back to the top, then refresh.
   Future<void> _scrollTopAndRefresh() async {
+    await _scrollTop();
+    await _refresh();
+  }
+
+  Future<void> _scrollTop() async {
     if (_scroll.hasClients && _scroll.offset > 40) {
       final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
       if (reduce) {
@@ -103,7 +108,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         );
       }
     }
-    await _refresh();
   }
 
   @override
@@ -127,6 +131,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     ref.listen(tabReselectProvider, (_, event) {
       if (event != null && event.branch == 0) _scrollTopAndRefresh();
     });
+    // Just published: the new post is at the top.
+    ref.listen(homeScrollTopProvider, (_, _) => _scrollTop());
     // A different relay list (e.g. the user's NIP-65 list was just adopted)
     // means different content.
     ref.listen(settingsProvider.select((s) => s.relays), (prev, next) {

@@ -5,6 +5,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-11-29 — Publish where you write
+
+### Added
+
+- The Create tab has a second Publish button at the end of the form, below
+  the caption and the options. You no longer have to scroll back to the top
+  after writing the caption.
+
+### Changed
+
+- A post you publish appears at the top of Home immediately, and Home opens
+  scrolled to the top. Before, the new post appeared only after a refresh
+  read it back from a relay, so it could look as if publishing had failed.
+
 ## [0.29.0] — 2026-11-29 — Story timestamps and quieter notifications
 
 ### Added

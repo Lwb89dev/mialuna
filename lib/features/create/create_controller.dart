@@ -19,6 +19,7 @@ import '../../core/nostr/models/story_text.dart';
 import '../../core/nostr/nip59.dart';
 import '../../core/nostr/signer.dart';
 import '../../l10n/strings.dart';
+import '../feed/feed_controller.dart';
 import '../messages/share_utils.dart';
 import '../private/close_friends.dart';
 import '../private/private_delivery.dart';
@@ -671,6 +672,13 @@ class ComposerController extends Notifier<ComposerState> {
       // A story never used the post draft; leave the post's draft alone.
       if (!isStory) {
         ref.read(eventStoreProvider).add(event);
+        // The new post is on Home (and Discover) at once, not only once a
+        // relay sends it back.
+        for (final mode in FeedMode.values) {
+          if (ref.read(feedProvider(mode).exists)) {
+            ref.read(feedProvider(mode).notifier).addPublished(event);
+          }
+        }
         await ref.read(localCacheProvider).deleteDraft(_draftKey);
       } else {
         // What was chosen here is written down before anything else can note

@@ -220,6 +220,10 @@ class TabReselect {
 
 final tabReselectProvider = StateProvider<TabReselect?>((ref) => null);
 
+/// Bumped after a post or story is published: Home goes back to the top,
+/// where the new post (or the story ring) is.
+final homeScrollTopProvider = StateProvider<int>((ref) => 0);
+
 /// Posts whose media is permanently unreachable (HTTP 4xx, undecodable
 /// data). They are hidden from the feeds for the rest of the session.
 final brokenMediaProvider = StateProvider<Set<String>>((ref) => const {});

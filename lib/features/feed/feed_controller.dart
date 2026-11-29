@@ -586,6 +586,18 @@ class FeedController extends Notifier<FeedState> {
     }();
   }
 
+  /// A post the user has just published on this device. It is shown at once,
+  /// without waiting for a relay to hand it back, even while the feed is still
+  /// loading or before the follow list arrived. The relays' copy later is the
+  /// same event and is ignored.
+  void addPublished(NostrEvent event) {
+    if (_disposed) return;
+    if (event.pubkey != ref.read(authProvider).publicKey) return;
+    if (!_accept(event, restored: true)) return;
+    state = state.copyWith(followsNobody: false, clearError: true);
+    _commit(loading: false);
+  }
+
   /// Completes when no load is running (used by tests and refresh logic).
   Future<void> whenIdle() async {
     while (_running != null) {
