@@ -448,8 +448,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get sensitiveContent => 'Känsligt innehåll';
 
   @override
+  String get markExplicit => 'Markera som explicit';
+
+  @override
   String get sensitiveContentNote =>
-      'Inlägget döljs bakom en varning (NIP-36).';
+      'Foton och videor döljs tills tittaren väljer att visa dem.';
+
+  @override
+  String get replyToStory => 'Svara på händelsen';
 
   @override
   String get uploadingMedia => 'Laddar upp media…';

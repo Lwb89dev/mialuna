@@ -446,8 +446,14 @@ class AppLocalizationsHu extends AppLocalizations {
   String get sensitiveContent => 'Érzékeny tartalom';
 
   @override
+  String get markExplicit => 'Megjelölés explicitként';
+
+  @override
   String get sensitiveContentNote =>
-      'A bejegyzés figyelmeztetés mögé kerül (NIP-36).';
+      'A fotók és videók rejtve maradnak, amíg a néző meg nem jeleníti őket.';
+
+  @override
+  String get replyToStory => 'Válasz a történetre';
 
   @override
   String get uploadingMedia => 'Média feltöltése…';

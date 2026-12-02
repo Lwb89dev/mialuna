@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/strings.dart';
 import '../feed/widgets/inline_video.dart';
 import '../feed/widgets/nostr_image.dart';
-import '../feed/widgets/post_card.dart' show PostScreen, formatPostTime;
+import '../feed/widgets/post_card.dart'
+    show PostScreen, SensitiveMediaPlaceholder, formatPostTime;
 import '../profile/profile_widgets.dart';
 import 'notifications_controller.dart';
 
@@ -168,7 +169,9 @@ class _NotificationTile extends ConsumerWidget {
               dimension: 48,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(6),
-                child: mediaPost.media.first.isVideo
+                child: mediaPost.isSensitive
+                    ? const SensitiveMediaPlaceholder()
+                    : mediaPost.media.first.isVideo
                     ? VideoPoster(item: mediaPost.media.first)
                     : NostrImage(
                         item: mediaPost.media.first,

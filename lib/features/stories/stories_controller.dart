@@ -11,6 +11,7 @@ import '../../core/nostr/filter.dart';
 import '../../core/nostr/models/media_event.dart';
 import '../../core/nostr/relay_pool.dart';
 import '../../core/notify/system_notifier.dart';
+import '../../core/storage/local_cache.dart';
 import '../private/private_posts.dart';
 import '../settings/settings_controller.dart';
 import '../social/deleted_posts.dart';
@@ -42,9 +43,21 @@ class StoriesState {
 /// here, and vanish by themselves while the app stays open.
 class StoriesController extends Notifier<StoriesState> {
   final Map<String, MediaPost> _byId = {};
+  final Set<PoolSubscription> _subscriptions = {};
   Timer? _flushTimer;
   Timer? _expiryTimer;
   String _shown = '';
+  late LocalCache _cache;
+  late String _cacheFile;
+  late Future<void> _cacheReady;
+  late Future<void> _startup;
+  bool _restored = false;
+  bool _cacheRead = false;
+  int? _checkedAt;
+  int? _lastFullCheck;
+  Set<String>? _checkedAuthors;
+  List<String>? _checkedRelays;
+  bool _fullReloadWanted = false;
 
   /// Bumped on every rebuild (another account) and on dispose. Loads finish
   /// on their own schedule: one that ends after either must not touch the
@@ -58,34 +71,57 @@ class StoriesController extends Notifier<StoriesState> {
   bool _reloadWanted = false;
 
   static const storyWindowSeconds = MediaPost.storyWindowSeconds;
+  static const _refreshSeconds = 120;
+  static const _fullRefreshSeconds = 3600;
+  static const _syncOverlapSeconds = MediaPost.storyClockSkewSeconds;
 
   @override
   StoriesState build() {
     final generation = ++_generation;
     ref.onDispose(() {
       _generation++;
+      for (final sub in _subscriptions) {
+        sub.close();
+      }
+      _subscriptions.clear();
       _flushTimer?.cancel();
       _flushTimer = null;
       _expiryTimer?.cancel();
+      _expiryTimer = null;
     });
     // Another account starts from nothing: nobody else's stories, follows or
     // half-finished load carry over.
-    ref.watch(authProvider.select((a) => a.publicKey));
+    final owner = ref.watch(authProvider.select((a) => a.publicKey));
+    _cache = ref.read(localCacheProvider);
+    _cacheFile = LocalCache.storiesFile(owner);
     // Starts watching for stories of this account that have expired.
     ref.read(storyCleanupProvider);
     _byId.clear();
-    _allowed = null;
+    _allowed = owner == null ? null : {owner};
+    _restored = false;
+    _cacheRead = false;
+    _checkedAt = null;
+    _lastFullCheck = null;
+    _checkedAuthors = null;
+    _checkedRelays = null;
     _shown = '';
     _loading = null;
     _reloadWanted = false;
+    _fullReloadWanted = false;
     // The people you follow changed — not merely how many: swapping one
     // account for another leaves the count as it was.
     ref.listen(followListProvider, (prev, next) {
-      if (prev != null && !_sameSet(prev, next)) _load();
+      if (_restored && prev != null && !_sameSet(prev, next)) {
+        _allowed = owner == null ? null : {...next, owner};
+        _regroup();
+        _load();
+      }
     });
     // New relays may carry the stories of people already followed.
     ref.listen(settingsProvider.select((s) => s.relays), (prev, next) {
-      if (prev != null && !listEquals(prev, next)) _load();
+      if (_restored && prev != null && !listEquals(prev, next)) {
+        _load(full: true);
+      }
     });
     ref.listen(privatePostsProvider.select((s) => s.posts), (_, posts) {
       _privateStories = _storiesIn(posts);
@@ -97,16 +133,13 @@ class StoriesController extends Notifier<StoriesState> {
     ref.listen(muteProvider, (_, _) => _regroup());
     // Timers sleep with the app: when it wakes up, what expired goes at once.
     ref.listen(appForegroundProvider, (_, front) {
-      if (front) dropExpired();
+      if (front) {
+        dropExpired();
+        if (_restored) _load();
+      }
     });
-    // Stories vanish by themselves once their 24 hours are over.
-    _expiryTimer = Timer.periodic(
-      const Duration(minutes: 1),
-      (_) => dropExpired(),
-    );
-    Future.microtask(() {
-      if (generation == _generation) _load();
-    });
+    _cacheReady = Future.microtask(() => _restore(generation, owner));
+    _startup = _cacheReady.then((_) => _initialize(generation));
     return const StoriesState();
   }
 
@@ -119,6 +152,72 @@ class StoriesController extends Notifier<StoriesState> {
   ];
 
   int _now() => ref.read(unixClockProvider)();
+
+  Future<void> _restore(int generation, String? owner) async {
+    if (generation != _generation) return;
+    final json = await _cache.readJson(_cacheFile);
+    if (generation != _generation) return;
+    var pruneCache = _byId.isNotEmpty;
+    if (json is Map) {
+      final authors = json['authors'];
+      final relays = json['relays'];
+      final checkedAt = json['checkedAt'];
+      final fullCheck = json['fullCheck'];
+      _checkedAuthors = authors is List
+          ? authors.whereType<String>().toSet()
+          : null;
+      _checkedRelays = relays is List
+          ? relays.whereType<String>().toList()
+          : null;
+      _checkedAt = checkedAt is int ? checkedAt : null;
+      _lastFullCheck = fullCheck is int ? fullCheck : null;
+      if (owner != null && _checkedAuthors != null) {
+        _allowed = {..._checkedAuthors!, owner};
+      }
+      final events = json['events'];
+      if (events is List) {
+        for (final raw in events.whereType<Map<String, dynamic>>()) {
+          try {
+            final event = NostrEvent.fromJson(raw);
+            _ingest(event, generation, restoring: true);
+            if (!_byId.containsKey(event.id)) pruneCache = true;
+          } catch (_) {
+            pruneCache = true;
+          }
+        }
+      }
+    }
+    _cacheRead = true;
+    if (json is Map || _byId.isNotEmpty || _privateStories.isNotEmpty) {
+      _regroup();
+    }
+    if (pruneCache) unawaited(_save());
+  }
+
+  Future<void> _initialize(int generation) async {
+    if (generation != _generation) return;
+    // Let the saved follow list settle before deciding whether to sync.
+    final authors = await _followedAuthors(generation);
+    if (generation != _generation) return;
+    _allowed = authors;
+    _restored = true;
+    if (!state.isLoading) _regroup();
+    await _load();
+  }
+
+  Future<void> _save() {
+    if (!_cacheRead) return Future.value();
+    final now = _now();
+    final events = _byId.values.where((post) => !post.isExpired(now)).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return _cache.writeJson(_cacheFile, {
+      'authors': _checkedAuthors?.toList(),
+      'relays': _checkedRelays,
+      'checkedAt': _checkedAt,
+      'fullCheck': _lastFullCheck,
+      'events': [for (final post in events.take(2000)) post.event.toJson()],
+    });
+  }
 
   /// People whose stories belong in the rail: whoever you follow, and you.
   /// Guests (who follow nobody) see everyone's.
@@ -145,7 +244,9 @@ class StoriesController extends Notifier<StoriesState> {
   /// Loads the stories now. A request that comes in while a load is running
   /// is not absorbed by it (it may have started from an older follow list):
   /// another load follows, and the future completes when the newest is done.
-  Future<void> _load() {
+  Future<void> _load({bool full = false}) {
+    _fullReloadWanted |= full;
+    if (!_restored) return Future.value();
     _reloadWanted = true;
     final running = _loading;
     if (running != null) return running.future;
@@ -158,22 +259,41 @@ class StoriesController extends Notifier<StoriesState> {
     try {
       while (_reloadWanted && generation == _generation) {
         _reloadWanted = false;
-        await _loadOnce(generation);
+        final full = _fullReloadWanted;
+        _fullReloadWanted = false;
+        await _loadOnce(generation, full: full);
       }
     } catch (_) {
-      // A relay that misbehaves leaves the rail as it was.
+      if (generation == _generation) _regroup();
     } finally {
       if (identical(_loading, done)) _loading = null;
       done.complete();
     }
   }
 
-  Future<void> _loadOnce(int generation) async {
+  Future<void> _loadOnce(int generation, {required bool full}) async {
     final pool = ref.read(relayPoolProvider);
-    final since = _now() - storyWindowSeconds;
-    final authors = await _followedAuthors(generation);
-    if (generation != _generation) return;
-    _allowed = authors;
+    final authors = _allowed;
+    final relays = pool.readRelays..sort();
+    final now = _now();
+    final oldest = now - storyWindowSeconds;
+    final sameScope =
+        (authors == null
+            ? _checkedAuthors == null
+            : _checkedAuthors != null && _sameSet(authors, _checkedAuthors!)) &&
+        listEquals(relays, _checkedRelays);
+    final last = _checkedAt;
+    final fullCheck = _lastFullCheck;
+    final sameClock = sameScope && last != null && last <= now;
+    if (!full && sameClock && now - last < _refreshSeconds) return;
+    final incremental =
+        !full &&
+        sameClock &&
+        fullCheck != null &&
+        now - fullCheck < _fullRefreshSeconds;
+    final since = incremental
+        ? math.max(oldest, last - _syncOverlapSeconds)
+        : oldest;
 
     List<NostrFilter> filtersFor(Iterable<String>? subset) {
       if (subset == null) {
@@ -203,15 +323,22 @@ class StoriesController extends Notifier<StoriesState> {
       ];
     }
 
-    Future<void> collect(PoolSubscription sub) async {
+    Future<bool> collect(PoolSubscription sub) async {
+      _subscriptions.add(sub);
       final listener = sub.events.listen((e) => _ingest(e, generation));
-      await sub.eose;
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      await listener.cancel();
-      sub.close();
+      try {
+        await sub.eose;
+        if (generation != _generation) return false;
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        return sub.receivedEose;
+      } finally {
+        _subscriptions.remove(sub);
+        await listener.cancel();
+        sub.close();
+      }
     }
 
-    final jobs = <Future<void>>[
+    final jobs = <Future<bool>>[
       collect(
         pool.subscribe(
           filtersFor(authors),
@@ -228,9 +355,9 @@ class StoriesController extends Notifier<StoriesState> {
         } on TimeoutException {
           // Plan with what is known.
         }
-        if (generation != _generation) return;
+        if (generation != _generation) return false;
         final mine = pool.readRelays.toSet();
-        await Future.wait([
+        final answered = await Future.wait([
           for (final e in outbox.plan(authors, maxRelays: 6).entries)
             if (!mine.contains(e.key))
               collect(
@@ -242,23 +369,38 @@ class StoriesController extends Notifier<StoriesState> {
                 ),
               ),
         ]);
+        return answered.any((ok) => ok);
       }());
     }
-    await Future.wait(jobs);
-    if (generation == _generation) _regroup();
+    final answered = await Future.wait(jobs);
+    if (generation != _generation) return;
+    // A timeout alone does not move the cursor past stories we haven't seen.
+    // Full checks also pick up events from relays that missed a previous sync.
+    if (answered.any((ok) => ok)) {
+      _checkedAt = now;
+      if (!incremental) _lastFullCheck = now;
+      _checkedAuthors = authors;
+      _checkedRelays = relays;
+    }
+    _regroup();
+    await _save();
   }
 
   /// A story you have just published shows up in the rail at once, without
   /// waiting for a relay to hand it back.
-  void addPublished(NostrEvent e) {
-    _ingest(e, _generation);
+  Future<void> addPublished(NostrEvent e) async {
+    final generation = _generation;
+    _ingest(e, generation);
     _flushTimer?.cancel();
     _flushTimer = null;
     _regroup();
+    await _cacheReady;
+    if (generation == _generation) await _save();
   }
 
-  void _ingest(NostrEvent e, int generation) {
+  void _ingest(NostrEvent e, int generation, {bool restoring = false}) {
     if (generation != _generation || _byId.containsKey(e.id)) return;
+    if (ref.read(deletedPostsProvider).contains(e.id)) return;
     final post = MediaPost.tryParse(e);
     if (post == null || !post.isStory || post.isExpired(_now())) return;
     _byId[e.id] = post;
@@ -266,15 +408,18 @@ class StoriesController extends Notifier<StoriesState> {
     if (post.author == ref.read(authProvider).publicKey) {
       ref.read(storyCleanupProvider.notifier).track(post);
     }
+    if (restoring) return;
     _flushTimer ??= Timer(const Duration(milliseconds: 300), () {
       _flushTimer = null;
       _regroup();
+      unawaited(_save());
     });
   }
 
-  /// Takes out the stories whose time is up. Called every minute, and when
-  /// the app returns to the foreground.
+  /// Takes out the stories whose time is up, including after app suspension.
   void dropExpired() => _regroup();
+
+  MediaPost? cachedStory(String id) => _byId[id];
 
   void _regroup() {
     final now = _now();
@@ -282,10 +427,12 @@ class StoriesController extends Notifier<StoriesState> {
     final muted = ref.read(muteProvider);
     final deleted = ref.read(deletedPostsProvider);
     final byAuthor = <String, List<MediaPost>>{};
-    _byId.removeWhere((_, p) => p.isExpired(now));
+    final beforePruning = _byId.length;
+    _byId.removeWhere((id, p) => p.isExpired(now) || deleted.contains(id));
+    if (_byId.length != beforePruning) unawaited(_save());
     final allowed = _allowed;
     for (final post in _privateStories) {
-      if (post.isExpired(now)) continue;
+      if (post.isExpired(now) || deleted.contains(post.id)) continue;
       if (blocked.contains(post.author) || muted.contains(post.author)) {
         continue;
       }
@@ -295,7 +442,6 @@ class StoriesController extends Notifier<StoriesState> {
       if (blocked.contains(post.author) || muted.contains(post.author)) {
         continue;
       }
-      if (deleted.contains(post.id)) continue;
       if (allowed != null && !allowed.contains(post.author)) continue;
       byAuthor.putIfAbsent(post.author, () => []).add(post);
     }
@@ -307,7 +453,16 @@ class StoriesController extends Notifier<StoriesState> {
             ..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
         ),
     ]..sort((a, b) => b.latestTimestamp.compareTo(a.latestTimestamp));
-    // Every minute this runs; the rail is only redrawn when it changed.
+    _expiryTimer?.cancel();
+    int? nextExpiry;
+    for (final story in [..._byId.values, ..._privateStories]) {
+      if (story.isExpired(now)) continue;
+      final end = story.storyExpiresAt;
+      if (nextExpiry == null || end < nextExpiry) nextExpiry = end;
+    }
+    if (nextExpiry != null) {
+      _expiryTimer = Timer(Duration(seconds: nextExpiry - now), dropExpired);
+    }
     final shown = groups
         .map((g) => '${g.author}:${g.stories.map((s) => s.id).join(',')}')
         .join('|');
@@ -317,7 +472,11 @@ class StoriesController extends Notifier<StoriesState> {
   }
 
   /// Fetches newer stories and merges them in.
-  Future<void> refresh() => _load();
+  Future<void> refresh() {
+    if (_restored) return _load(full: true);
+    _fullReloadWanted = true;
+    return _startup;
+  }
 }
 
 final storiesProvider = NotifierProvider<StoriesController, StoriesState>(

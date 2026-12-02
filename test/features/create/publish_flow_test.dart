@@ -112,6 +112,14 @@ void main() {
       for (final mode in FeedMode.values) {
         expect(c.read(feedProvider(mode).exists), false);
       }
+      c.listen(feedProvider(FeedMode.following), (_, _) {});
+      await eventually(
+        () => !c.read(feedProvider(FeedMode.following)).isLoading,
+      );
+      expect(
+        c.read(feedProvider(FeedMode.following)).posts.single.author,
+        signer.publicKey,
+      );
     });
 
     test('a post by somebody else is not taken as yours', () async {

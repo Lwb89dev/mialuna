@@ -339,15 +339,19 @@ class MediaPost {
   /// taken for a forgery: phones disagree by seconds, not by hours.
   static const storyClockSkewSeconds = 10 * 60;
 
+  int get storyExpiresAt {
+    final end = createdAt + storyWindowSeconds;
+    final expiration = event.expiration;
+    return expiration != null && expiration < end ? expiration : end;
+  }
+
   /// A valid NIP-40 expiration always counts. A story is also over once its
   /// [storyWindowSeconds] are, and is not shown at all when dated further in
   /// the future than clock skew explains.
   bool isExpired([int? nowSeconds]) {
     final now = nowSeconds ?? DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    if (event.isExpired(now)) return true;
-    if (!isStory) return false;
-    return createdAt > now + storyClockSkewSeconds ||
-        now >= createdAt + storyWindowSeconds;
+    if (!isStory) return event.isExpired(now);
+    return createdAt > now + storyClockSkewSeconds || now >= storyExpiresAt;
   }
 
   /// Parses any supported media event. Returns null when the event carries
@@ -437,6 +441,15 @@ class MediaPost {
     if (claimsPrivate && !allowPrivate) return null;
 
     final contentWarning = event.firstTagValue('content-warning');
+    final explicit = event.tags.any(
+      (t) =>
+          t.length > 1 &&
+          ((t[0] == 't' && t[1].toLowerCase() == 'explicit') ||
+              (t[0] == 'l' &&
+                  t.length > 2 &&
+                  t[1] == 'explicit' &&
+                  t[2] == 'content-warning')),
+    );
     final storyMarker =
         storyKind ||
         event
@@ -458,8 +471,8 @@ class MediaPost {
         for (final t in event.tagsNamed('t'))
           if (t.length > 1) t[1],
       ],
-      isSensitive: contentWarning != null,
-      sensitiveReason: contentWarning,
+      isSensitive: explicit || event.tagsNamed('content-warning').isNotEmpty,
+      sensitiveReason: contentWarning == 'explicit' ? null : contentWarning,
       isStory: storyMarker,
       expiresAt: event.expiration,
       overlays: storyMarker ? StoryText.fromTags(event.tags) : const [],
@@ -503,6 +516,7 @@ class MediaPost {
     List<String> extraHashtags = const [],
     String? alt,
     String? contentWarning,
+    bool explicit = false,
     bool isStory = false,
     int? expiresAt,
     double? duration,
@@ -531,7 +545,12 @@ class MediaPost {
       if (duration != null && duration > 0)
         ['duration', duration.round().toString()],
       for (final tag in extraHashtags) ['t', tag.toLowerCase()],
-      if (contentWarning != null) ['content-warning', contentWarning],
+      if (contentWarning != null || explicit)
+        ['content-warning', contentWarning ?? 'explicit'],
+      if (explicit) ...[
+        ['L', 'content-warning'],
+        ['l', 'explicit', 'content-warning'],
+      ],
       if (closeFriends != null) ...[
         [audienceTag, closeFriendsAudience],
         for (final pk in closeFriends) ['p', pk],

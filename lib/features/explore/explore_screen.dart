@@ -507,9 +507,12 @@ class PostThumbnail extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          item.isVideo
-              ? VideoPoster(item: item, postId: post.id)
-              : NostrImage(item: item, postId: post.id, preferThumbnail: true),
+          if (post.isSensitive)
+            const SensitiveMediaPlaceholder()
+          else if (item.isVideo)
+            VideoPoster(item: item, postId: post.id)
+          else
+            NostrImage(item: item, postId: post.id, preferThumbnail: true),
           if (item.isVideo)
             const Positioned(
               top: 6,

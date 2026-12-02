@@ -10,6 +10,8 @@ import '../feed/widgets/post_card.dart';
 import '../../core/platform/secure_window.dart';
 import '../../core/text/clip.dart';
 import '../profile/profile_widgets.dart';
+import '../stories/stories_controller.dart';
+import '../stories/story_viewer.dart';
 import 'dm_controller.dart';
 import 'inbox_screen.dart';
 import 'share_utils.dart';
@@ -17,11 +19,18 @@ import 'share_utils.dart';
 /// One private conversation (NIP-17).
 class ChatScreen extends ConsumerStatefulWidget {
   final String peer;
-  const ChatScreen({super.key, required this.peer});
+  final MediaPost? replyingTo;
+  const ChatScreen({super.key, required this.peer, this.replyingTo});
 
-  static Future<void> open(BuildContext context, String peer) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => ChatScreen(peer: peer)));
+  static Future<void> open(
+    BuildContext context,
+    String peer, {
+    MediaPost? replyingTo,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => ChatScreen(peer: peer, replyingTo: replyingTo),
+    ),
+  );
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -30,6 +39,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _controller = TextEditingController();
   bool _sending = false;
+  late MediaPost? _replyingTo = widget.replyingTo;
 
   @override
   void dispose() {
@@ -41,9 +51,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final text = _controller.text.trim();
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
-    _controller.clear();
     try {
-      await ref.read(dmProvider.notifier).send(widget.peer, text);
+      await ref
+          .read(dmProvider.notifier)
+          .send(widget.peer, text, story: _replyingTo);
+      if (mounted) {
+        _controller.clear();
+        _replyingTo = null;
+      }
     } on DmException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -114,6 +129,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           _Bubble(message: messages[i]),
                     ),
             ),
+            if (_replyingTo != null)
+              ListTile(
+                leading: const Icon(Icons.auto_stories_outlined),
+                title: Text(context.l10n.replyToStory),
+                subtitle:
+                    _replyingTo!.isSensitive || _replyingTo!.caption.isEmpty
+                    ? null
+                    : Text(
+                        clipForDisplay(_replyingTo!.caption),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                trailing: IconButton(
+                  icon: const Icon(Icons.close),
+                  tooltip: context.l10n.close,
+                  onPressed: _sending
+                      ? null
+                      : () => setState(() => _replyingTo = null),
+                ),
+              ),
             SafeArea(
               top: false,
               child: Padding(
@@ -123,6 +158,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     Expanded(
                       child: TextField(
                         controller: _controller,
+                        autofocus: widget.replyingTo != null,
+                        readOnly: _sending,
                         minLines: 1,
                         maxLines: 5,
                         // What is said in private is not for the keyboard to
@@ -167,7 +204,9 @@ class _Bubble extends StatelessWidget {
     final theme = Theme.of(context);
     final mine = message.fromMe;
     final refMatch = Nip19.eventRefPattern.firstMatch(message.text);
-    final text = message.text.replaceAll(Nip19.eventRefPattern, '').trim();
+    final text = refMatch == null
+        ? message.text
+        : message.text.replaceRange(refMatch.start, refMatch.end, '').trim();
     final bg = mine
         ? theme.colorScheme.primary
         : theme.colorScheme.surfaceContainerHighest;
@@ -190,7 +229,10 @@ class _Bubble extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (refMatch != null) ...[
-                SharedPostPreview(reference: refMatch.group(0)!),
+                SharedPostPreview(
+                  reference: refMatch.group(0)!,
+                  privateStory: message.privateStoryQuote,
+                ),
                 if (text.isNotEmpty) const SizedBox(height: 6),
               ],
               if (text.isNotEmpty)
@@ -245,12 +287,19 @@ class _Bubble extends StatelessWidget {
 /// Compact card for a post/reel/story shared inside a message.
 class SharedPostPreview extends ConsumerWidget {
   final String reference;
-  const SharedPostPreview({super.key, required this.reference});
+  final bool privateStory;
+  const SharedPostPreview({
+    super.key,
+    required this.reference,
+    this.privateStory = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final async = ref.watch(sharedPostProvider(reference));
+    final async = privateStory
+        ? AsyncData(ref.watch(privateStoryQuoteProvider(reference)))
+        : ref.watch(sharedPostProvider(reference));
     return async.when(
       loading: () => _frame(
         context,
@@ -262,7 +311,21 @@ class SharedPostPreview extends ConsumerWidget {
         final item = post.media.first;
         final isStory = post.isStory;
         return GestureDetector(
-          onTap: () => PostScreen.open(context, post),
+          onTap: () {
+            if (!post.isStory) {
+              PostScreen.open(context, post);
+            } else {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => StoryViewerScreen(
+                    groups: [
+                      StoryGroup(author: post.author, stories: [post]),
+                    ],
+                  ),
+                ),
+              );
+            }
+          },
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(
@@ -271,7 +334,9 @@ class SharedPostPreview extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  item.isVideo
+                  post.isSensitive
+                      ? const SensitiveMediaPlaceholder()
+                      : item.isVideo
                       ? _VideoThumb(post: post)
                       : NostrImage(
                           item: item,
@@ -329,7 +394,7 @@ class SharedPostPreview extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  if (post.caption.isNotEmpty)
+                  if (!post.isSensitive && post.caption.isNotEmpty)
                     Positioned(
                       left: 8,
                       right: 8,

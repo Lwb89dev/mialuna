@@ -5,6 +5,29 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-02 — Faster stories and private replies
+
+### Added
+
+- Reply to a story in a private message with the story attached as a quote.
+  When the story expires, its preview becomes unavailable and the reply stays
+  in the conversation.
+- Mark stories and photo posts as explicit. Mialuna hides marked photos and
+  previews until the viewer chooses to reveal them.
+
+### Changed
+
+- Recent stories appear from the device cache when you reopen Mialuna,
+  even offline. Quick reopenings reuse the last sync. Stories still
+  disappear after 24 hours or at their earlier expiration.
+- Publish stays at the bottom of the composer, within reach while you type
+  a caption.
+
+### Fixed
+
+- Your new post appears on Home as soon as a relay accepts it, including
+  when you publish before opening Home for the first time.
+
 ## [0.30.0] — 2026-11-29 — Publish where you write
 
 ### Added

@@ -10,9 +10,9 @@ Mialuna implements and with which conventions.
 | NIP-19 | npub/nsec/note | ✅ | Internal bech32 codec, tested against known vectors |
 | NIP-22 | Comments (kind 1111) | ✅ | Bottom-sheet threads, nested replies |
 | NIP-25 | Reactions (kind 7) | ✅ | Likes with live count |
-| NIP-36/56 | Content warning, reports | ✅ | Sensitive-content overlay; kind 1984 reports |
+| NIP-36/56 | Content warning, reports | ✅ | Sensitive-content overlay, explicit labels, kind 1984 reports |
 | NIP-40 | Expiration | ✅ | Expired events filtered everywhere; basis of Stories. Once an own story has expired, a NIP-09 request (up to 50 `e` tags in one signed event) goes to every relay the pool knows, read-only ones included, and the files are deleted with BUD-02 (one authorization for all of them) |
-| NIP-32 | Labels (Stories) | ✅ | `mialuna.story` on every Story |
+| NIP-32 | Labels | ✅ | `mialuna.story` on stories and `explicit` in the `content-warning` namespace on marked media |
 | NIP-55 | Amber signer | ✅ | Android, `nostrsigner:` intents |
 | NIP-46 | Bunker | ✅ | Login + remote signing; NIP-44 preferred, NIP-04 fallback |
 | NIP-51 | Lists | ✅ | Bookmarks (10003) and mute list (10000), merged union on sign-in |
@@ -82,6 +82,11 @@ Mialuna implements and with which conventions.
 - A shared photo, video, reel or story is sent as a `nostr:nevent1…`
   reference (relay hints, author and kind included) in the message text.
   Other NIP-17 clients show it as a link; Mialuna renders a preview card.
+- A story reply goes to its author as a kind 14 message. The encrypted
+  message includes a `q` tag alongside the `nostr:nevent1…` reference.
+- For close-friends story replies, Mialuna omits relay hints and adds a
+  `["mialuna:private-story-quote"]` tag inside the encrypted rumor. The app
+  resolves that reference from the recipient's local close-friends store.
 - Group chats (several `p` tags) are ignored for now.
 - History older than the first sync on a device is not counted as unread —
   not even briefly while the inbox is still loading.

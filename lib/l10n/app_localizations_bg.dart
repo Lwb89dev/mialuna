@@ -447,8 +447,14 @@ class AppLocalizationsBg extends AppLocalizations {
   String get sensitiveContent => 'Чувствително съдържание';
 
   @override
+  String get markExplicit => 'Маркирай като експлицитно';
+
+  @override
   String get sensitiveContentNote =>
-      'Публикацията ще е скрита зад предупреждение (NIP-36).';
+      'Снимките и видеоклиповете остават скрити, докато зрителят избере да ги покаже.';
+
+  @override
+  String get replyToStory => 'Отговори на историята';
 
   @override
   String get uploadingMedia => 'Качвам медия…';

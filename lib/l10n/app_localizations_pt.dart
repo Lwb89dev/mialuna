@@ -448,8 +448,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sensitiveContent => 'Conteúdo sensível';
 
   @override
+  String get markExplicit => 'Marcar como explícito';
+
+  @override
   String get sensitiveContentNote =>
-      'A publicação fica oculta atrás de um aviso (NIP-36).';
+      'As fotos e os vídeos ficam ocultos até que quem vê decida mostrá-los.';
+
+  @override
+  String get replyToStory => 'Responder ao story';
 
   @override
   String get uploadingMedia => 'A carregar multimédia…';

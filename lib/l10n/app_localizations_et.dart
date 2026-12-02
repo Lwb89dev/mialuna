@@ -445,8 +445,14 @@ class AppLocalizationsEt extends AppLocalizations {
   String get sensitiveContent => 'Tundlik sisu';
 
   @override
+  String get markExplicit => 'Märgi tundlikuks';
+
+  @override
   String get sensitiveContentNote =>
-      'Postitus peidetakse hoiatuse taha (NIP-36).';
+      'Fotod ja videod jäävad peidetuks, kuni vaataja otsustab neid näidata.';
+
+  @override
+  String get replyToStory => 'Vasta loole';
 
   @override
   String get uploadingMedia => 'Laadin meediat üles…';

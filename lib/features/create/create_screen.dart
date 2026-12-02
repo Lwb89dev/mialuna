@@ -198,26 +198,6 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       !guest &&
       (state.audience == Audience.public || friends.members.isNotEmpty);
 
-  Widget _publishAction(
-    ComposerState state,
-    bool guest,
-    CloseFriendsState friends,
-  ) {
-    final enabled = _canPublish(state, guest, friends);
-    return Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: TextButton(
-          onPressed: enabled ? _publish : null,
-          child: state.isPublishing
-              ? _publishSpinner()
-              : Text(context.l10n.publish),
-        ),
-      ),
-    );
-  }
-
   Widget _publishSpinner() {
     return const SizedBox(
       width: 20,
@@ -226,8 +206,6 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     );
   }
 
-  /// The same Publish as in the bar, at the end of the form: after writing
-  /// the caption it is right under your thumb, not back at the top.
   Widget _publishButton(
     ComposerState state,
     bool guest,
@@ -290,18 +268,14 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        // Title and Publish share one row. A long translation at a large
-        // text size used to overflow the action slot.
         titleSpacing: 16,
-        title: Row(
-          children: [
-            Expanded(child: _barTitle(context.l10n.newMoment)),
-            Flexible(
-              flex: 2,
-              child: _publishAction(state, auth.isGuest, friends),
-            ),
-          ],
+        title: _barTitle(context.l10n.newMoment),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
+        child: _publishBar(state, auth.isGuest, friends),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -605,30 +579,48 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.visibility_off_outlined),
-            title: Text(context.l10n.sensitiveContent),
+            title: Text(context.l10n.markExplicit),
             subtitle: Text(context.l10n.sensitiveContentNote),
             value: state.sensitive,
-            onChanged: ref.read(composerProvider.notifier).setSensitive,
+            onChanged: state.isPublishing
+                ? null
+                : ref.read(composerProvider.notifier).setSensitive,
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _publishBar(
+    ComposerState state,
+    bool guest,
+    CloseFriendsState friends,
+  ) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           if (state.isPublishing) ...[
-            const SizedBox(height: 16),
             LinearProgressIndicator(value: state.uploadProgress),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
-              context.l10n.uploadingMedia,
+              state.stage ?? context.l10n.uploadingMedia,
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
           ],
-          if (state.error != null) ...[
-            const SizedBox(height: 16),
+          if (state.error != null)
             Text(
               state.error!,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(color: theme.colorScheme.error),
             ),
-          ],
-          const SizedBox(height: 16),
-          _publishButton(state, auth.isGuest, friends),
+          _publishButton(state, guest, friends),
         ],
       ),
     );

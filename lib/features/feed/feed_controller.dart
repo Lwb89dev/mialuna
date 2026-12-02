@@ -277,6 +277,15 @@ class FeedController extends Notifier<FeedState> {
   }
 
   Future<void> _initialLoad() async {
+    if (_mode == FeedMode.following) {
+      final me = ref.read(authProvider).publicKey;
+      // Publishing stores the event even when Home has never been opened.
+      for (final event
+          in ref.read(eventStoreProvider).query(kinds: NostrKinds.postKinds)) {
+        if (event.pubkey == me) _accept(event, restored: true);
+      }
+      if (_byId.isNotEmpty) _commit(loading: false);
+    }
     // What the last session saved is painted first, before anything is asked
     // of the network (not even the follow list).
     await _restoreCache();
@@ -298,15 +307,18 @@ class FeedController extends Notifier<FeedState> {
     if (_cacheRestored) return;
     _cacheRestored = true;
     final cache = ref.read(localCacheProvider);
+    final owner = ref.read(authProvider).publicKey;
     final List<NostrEvent> cached;
     if (_ownedCache) {
-      final me = ref.read(authProvider).publicKey;
-      if (me == null) return;
-      cached = await cache.loadOwnedEvents(me, file: _cacheFile);
+      if (owner == null) return;
+      cached = await cache.loadOwnedEvents(owner, file: _cacheFile);
     } else {
       cached = await cache.loadEvents(file: _cacheFile);
     }
-    if (_disposed) return;
+    if (_disposed ||
+        (_ownedCache && ref.read(authProvider).publicKey != owner)) {
+      return;
+    }
     for (final e in cached) {
       _accept(e, restored: true);
     }
@@ -550,10 +562,11 @@ class FeedController extends Notifier<FeedState> {
           if (_authors.isEmpty || nobody) {
             state = state.copyWith(
               isLoading: false,
-              followsNobody: true,
+              followsNobody: !_byId.values.any(_isShown),
               hasMore: false,
               clearError: true,
             );
+            _commit();
             return;
           }
           state = state.copyWith(followsNobody: false);

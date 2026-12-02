@@ -446,8 +446,14 @@ class AppLocalizationsHr extends AppLocalizations {
   String get sensitiveContent => 'Osjetljiv sadržaj';
 
   @override
+  String get markExplicit => 'Označi kao eksplicitno';
+
+  @override
   String get sensitiveContentNote =>
-      'Objava će biti skrivena iza upozorenja (NIP-36).';
+      'Fotografije i videozapisi ostaju skriveni dok ih gledatelj ne odluči prikazati.';
+
+  @override
+  String get replyToStory => 'Odgovori na priču';
 
   @override
   String get uploadingMedia => 'Učitavam medij…';

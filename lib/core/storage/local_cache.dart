@@ -123,6 +123,7 @@ class LocalCache {
     _publishedPostsFile(pubkey),
     'story_views_$pubkey.json',
     storyReceiptsFile(pubkey),
+    storiesFile(pubkey),
     'story_cleanup_$pubkey.json',
     'wot_$pubkey.json',
   ];
@@ -134,6 +135,8 @@ class LocalCache {
   static const followingEventsFile = 'events_following.json';
   static const discoverEventsFile = 'events_discover.json';
   static const wotEventsFile = 'events_wot.json';
+  static String storiesFile(String? owner) =>
+      'stories_${owner ?? 'guest'}.json';
 
   Future<void> saveEvents(
     List<NostrEvent> events, {

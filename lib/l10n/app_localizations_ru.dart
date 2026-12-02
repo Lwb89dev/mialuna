@@ -447,8 +447,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sensitiveContent => 'Чувствительный контент';
 
   @override
+  String get markExplicit => 'Пометить как откровенный контент';
+
+  @override
   String get sensitiveContentNote =>
-      'Пост будет скрыт за предупреждением (NIP-36).';
+      'Фотографии и видео скрыты, пока зритель не решит их открыть.';
+
+  @override
+  String get replyToStory => 'Ответить на историю';
 
   @override
   String get uploadingMedia => 'Загрузка медиа…';

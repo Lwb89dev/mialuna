@@ -446,8 +446,14 @@ class AppLocalizationsDa extends AppLocalizations {
   String get sensitiveContent => 'Følsomt indhold';
 
   @override
+  String get markExplicit => 'Markér som eksplicit';
+
+  @override
   String get sensitiveContentNote =>
-      'Opslaget skjules bag en advarsel (NIP-36).';
+      'Billeder og videoer er skjult, indtil seeren vælger at vise dem.';
+
+  @override
+  String get replyToStory => 'Svar på historien';
 
   @override
   String get uploadingMedia => 'Uploader medier…';

@@ -888,11 +888,23 @@ abstract class AppLocalizations {
   /// **'Sensitive content'**
   String get sensitiveContent;
 
+  /// No description provided for @markExplicit.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as explicit'**
+  String get markExplicit;
+
   /// No description provided for @sensitiveContentNote.
   ///
   /// In en, this message translates to:
-  /// **'The post will be hidden behind a warning (NIP-36).'**
+  /// **'Media stays hidden until the viewer chooses to show it.'**
   String get sensitiveContentNote;
+
+  /// No description provided for @replyToStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to story'**
+  String get replyToStory;
 
   /// No description provided for @uploadingMedia.
   ///

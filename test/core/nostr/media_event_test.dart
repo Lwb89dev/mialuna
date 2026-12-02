@@ -131,6 +131,44 @@ void main() {
       expect(post.sensitiveReason, 'nudità');
     });
 
+    test('explicit media writes a warning and an explicit label', () {
+      for (final kind in [NostrKinds.picture, NostrKinds.story]) {
+        final tags = MediaPost.buildTags(
+          media: [MediaItem(url: 'https://cdn.example.com/photo.jpg')],
+          caption: '',
+          explicit: true,
+          isStory: kind == NostrKinds.story,
+        );
+        expect(tags, contains(equals(['content-warning', 'explicit'])));
+        expect(tags, contains(equals(['L', 'content-warning'])));
+        expect(tags, contains(equals(['l', 'explicit', 'content-warning'])));
+        expect(
+          MediaPost.tryParse(fakeEvent(kind: kind, tags: tags))?.isSensitive,
+          true,
+        );
+      }
+    });
+
+    test('a reasonless warning or a standalone explicit label hides media', () {
+      for (final warning in [
+        ['content-warning'],
+        ['l', 'explicit', 'content-warning'],
+        ['t', 'explicit'],
+      ]) {
+        final post = MediaPost.tryParse(
+          fakeEvent(
+            kind: NostrKinds.picture,
+            tags: [
+              ['imeta', 'url https://cdn.example.com/photo.jpg'],
+              warning,
+            ],
+          ),
+        );
+        expect(post?.isSensitive, true);
+        expect(post?.sensitiveReason, isNull);
+      }
+    });
+
     test('story marker identification', () {
       final story = MediaPost.tryParse(
         fakeEvent(

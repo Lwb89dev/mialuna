@@ -9,6 +9,7 @@ import '../../core/text/clip.dart';
 import '../../l10n/strings.dart';
 import '../feed/widgets/inline_video.dart';
 import '../feed/widgets/nostr_image.dart';
+import '../feed/widgets/post_card.dart' show SensitiveMediaPlaceholder;
 import 'story_cleanup.dart';
 
 /// "Story deletion": every story of yours the phone remembers, what happened
@@ -172,6 +173,8 @@ class _StoryEntry extends ConsumerWidget {
           color: theme.colorScheme.outline,
         ),
       );
+    } else if (story.post.isSensitive) {
+      child = const SensitiveMediaPlaceholder();
     } else if (item.isVideo) {
       child = VideoPoster(item: item);
     } else {

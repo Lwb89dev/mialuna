@@ -432,7 +432,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sensitiveContent => '敏感内容';
 
   @override
-  String get sensitiveContentNote => '这条帖子会藏在警告后面（NIP-36）。';
+  String get markExplicit => '标记为露骨内容';
+
+  @override
+  String get sensitiveContentNote => '照片和视频会保持隐藏，直至观看者选择显示。';
+
+  @override
+  String get replyToStory => '回复故事';
 
   @override
   String get uploadingMedia => '正在上传媒体…';

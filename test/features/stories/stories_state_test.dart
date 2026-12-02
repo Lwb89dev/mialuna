@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -178,6 +179,37 @@ void main() {
       c.read(storiesProvider.notifier).dropExpired();
       expect(authors(c), isEmpty);
     });
+
+    test(
+      'a restart restores live stories offline and prunes expired ones',
+      () async {
+        final author = newSigner();
+        final me = newSigner();
+        final story = await h.story(author, 'cached story');
+        relay.add(story.event);
+        await follows(me, [author]);
+        final dir = Directory.systemTemp.createTempSync(
+          'mialuna_story_restart_',
+        );
+        final online = h.app(me, dir: dir);
+        await online.read(storiesProvider.notifier).refresh();
+        expect(authors(online), [author.publicKey]);
+        online.dispose();
+
+        final offline = h.app(me, dir: dir, relays: const []);
+        await signIn(offline);
+        expect(
+          offline.read(storiesProvider).groups.single.stories.single.id,
+          story.id,
+        );
+        offline.dispose();
+
+        h.clock.advance(MediaPost.storyWindowSeconds);
+        final later = h.app(me, dir: dir, relays: const []);
+        await signIn(later);
+        expect(later.read(storiesProvider).groups, isEmpty);
+      },
+    );
 
     test('stories of Mialuna 0.25 and earlier are still shown', () async {
       final dave = newSigner();

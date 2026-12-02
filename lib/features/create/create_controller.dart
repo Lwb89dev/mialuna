@@ -632,7 +632,7 @@ class ComposerController extends Notifier<ComposerState> {
       publishedAt: now,
       duration: videoDuration,
       extraHashtags: addMialunaTag ? const [MialunaTag.hashtag] : const [],
-      contentWarning: state.sensitive ? 'sensitive content' : null,
+      explicit: state.sensitive,
       isStory: isStory,
       expiresAt: isStory ? now + 86400 : null,
       overlays: state.overlays,
@@ -687,7 +687,7 @@ class ComposerController extends Notifier<ComposerState> {
         if (story != null) {
           ref.read(storyCleanupProvider.notifier).track(story, keep: keep);
         }
-        ref.read(storiesProvider.notifier).addPublished(event);
+        await ref.read(storiesProvider.notifier).addPublished(event);
       }
       state = ComposerState(published: true, audience: state.audience);
       return true;
@@ -865,7 +865,7 @@ class ComposerController extends Notifier<ComposerState> {
         title: MediaPost.deriveTitle(state.caption),
         publishedAt: now,
         duration: videoDuration,
-        contentWarning: state.sensitive ? 'sensitive content' : null,
+        explicit: state.sensitive,
         isStory: isStory,
         expiresAt: expiresAt,
         // The friends list is injected into the post itself.

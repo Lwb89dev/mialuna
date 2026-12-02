@@ -82,10 +82,19 @@ class PoolSubscription {
   /// Completes when every relay finished sending stored events (EOSE), or
   /// after a timeout. The subscription stays open for live events.
   final Future<void> eose;
+  final bool Function() _receivedEose;
   final void Function() _onClose;
   bool _closed = false;
 
-  PoolSubscription._(this.id, this.events, this.eose, this._onClose);
+  PoolSubscription._(
+    this.id,
+    this.events,
+    this.eose,
+    this._receivedEose,
+    this._onClose,
+  );
+
+  bool get receivedEose => _receivedEose();
 
   bool get isClosed => _closed;
 
@@ -106,6 +115,7 @@ class _Sub {
   final relays = <String>{};
   final extra = <String>{};
   final eoseWaiting = <String>{};
+  bool receivedEose = false;
   final closedByAuth = <String>{};
   final eose = Completer<void>();
   Timer? eoseTimer;
@@ -362,6 +372,7 @@ class RelayPool {
       id,
       sub.controller.stream,
       sub.eose.future,
+      () => sub.receivedEose,
       () => _closeSub(sub),
     );
   }
@@ -466,6 +477,7 @@ class RelayPool {
   void _onEose(String url, String subId) {
     final sub = _subs[subId];
     if (sub == null) return;
+    sub.receivedEose = true;
     sub.eoseWaiting.remove(url);
     _startStragglerGrace(sub);
     _checkEose(sub);

@@ -17,7 +17,13 @@ import '../feed/widgets/hashtag_text.dart';
 import '../feed/widgets/inline_video.dart';
 import '../feed/widgets/nostr_image.dart';
 import '../feed/widgets/post_card.dart'
-    show PostScreen, PostTime, closeFriendsGreen;
+    show
+        PostScreen,
+        PostTime,
+        SensitiveCover,
+        SensitiveMediaPlaceholder,
+        closeFriendsGreen;
+import '../messages/chat_screen.dart';
 import '../messages/send_to_sheet.dart';
 import '../messages/share_utils.dart';
 import '../profile/profile_screen.dart';
@@ -66,6 +72,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
   Timer? _timer;
   VideoPlayerController? _video;
   int _generation = 0; // invalidates in-flight video initialisations
+  bool _revealed = false;
 
   /// The post a story shows is being looked up.
   bool _opening = false;
@@ -77,6 +84,8 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
   StoryGroup get _group => widget.groups[_groupIndex];
   MediaPost get _story => _group.stories[_storyIndex];
   bool get _isOwn => _group.author == ref.read(authProvider).publicKey;
+  bool _expired(MediaPost story) =>
+      story.isExpired(ref.read(unixClockProvider)());
 
   @override
   void initState() {
@@ -131,11 +140,21 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
     _video = null;
     _playback.reset();
     _generation++;
+    _revealed = false;
     final item = _story.media.first;
-    if (item.isVideo) _initVideo(item, _generation);
+    if (item.isVideo && !_story.isSensitive && !_expired(_story)) {
+      _initVideo(item, _generation);
+    }
     // A picture starts its clock when it is on screen ([_pictureShown]).
     _timer = Timer.periodic(_tick, (_) => _onTick());
     setState(() {});
+  }
+
+  void _revealStory() {
+    if (_expired(_story)) return;
+    setState(() => _revealed = true);
+    final item = _story.media.first;
+    if (item.isVideo) _initVideo(item, _generation);
   }
 
   /// The story has been on screen for real: now it is seen, and its author
@@ -197,6 +216,12 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
 
   void _onTick() {
     if (!mounted) return;
+    if (_expired(_story)) {
+      _timer?.cancel();
+      _video?.pause();
+      _next();
+      return;
+    }
     final value = _video?.value;
     if (value != null && value.hasError) {
       _mediaFailed(_story.id, _generation);
@@ -353,6 +378,14 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
     if (mounted) _setPaused(false);
   }
 
+  Future<void> _reply() async {
+    final story = _story;
+    if (_expired(story)) return;
+    _setPaused(true);
+    await ChatScreen.open(context, story.author, replyingTo: story);
+    if (mounted) _setPaused(false);
+  }
+
   @override
   Widget build(BuildContext context) {
     // A close-friends story is for them only: no screenshots of it either.
@@ -377,6 +410,10 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
               // Neighbour while swiping: static first frame, no playback.
               final firstStory = widget.groups[index].stories.first;
               final first = firstStory.media.first;
+              if (_expired(firstStory)) return const SizedBox.expand();
+              if (firstStory.isSensitive) {
+                return const SensitiveMediaPlaceholder();
+              }
               return Stack(
                 fit: StackFit.expand,
                 children: [
@@ -448,12 +485,21 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
     final item = story.media.first;
     final top = MediaQuery.paddingOf(context).top;
     final card = _cardRect(story.link, item, size);
+    final expired = _expired(story);
+    final covered = story.isSensitive && !_revealed;
+    final canReply =
+        !expired &&
+        !_isOwn &&
+        ref.watch(authProvider.select((a) => a.signer.canEncrypt));
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (d) {
         final width = MediaQuery.sizeOf(context).width;
         // The preview opens its post; the left edge still goes back.
-        if (card != null &&
+        if (!covered &&
+            !expired &&
+            card != null &&
             card.contains(d.localPosition) &&
             d.localPosition.dx > width * 0.18) {
           _openLinkedPost();
@@ -468,7 +514,14 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (item.isVideo)
+          if (!expired && covered)
+            Center(
+              child: SensitiveCover(
+                reason: story.sensitiveReason,
+                onReveal: _revealStory,
+              ),
+            )
+          else if (!expired && item.isVideo)
             _video != null && _video!.value.isInitialized
                 ? FittedBox(
                     fit: BoxFit.contain,
@@ -485,7 +538,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
                       const Center(child: CircularProgressIndicator()),
                     ],
                   )
-          else ...[
+          else if (!expired) ...[
             NostrImage(
               key: ValueKey('story-${story.id}'),
               item: item,
@@ -500,13 +553,14 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
               ),
           ],
           // Texts laid over the picture; their hashtags can be tapped.
-          Positioned.fill(
-            child: StoryOverlayLayer(
-              texts: story.overlays,
-              mediaAspect: item.aspectRatio,
-              onHashtagTap: _openHashtag,
+          if (!expired && !covered)
+            Positioned.fill(
+              child: StoryOverlayLayer(
+                texts: story.overlays,
+                mediaAspect: item.aspectRatio,
+                onHashtagTap: _openHashtag,
+              ),
             ),
-          ),
           // A fade keeps the header readable over bright media.
           Positioned(
             top: 0,
@@ -669,11 +723,11 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
               ],
             ),
           ),
-          if (story.caption.isNotEmpty)
+          if (!expired && !covered && story.caption.isNotEmpty)
             Positioned(
               left: 16,
               right: 16,
-              bottom: MediaQuery.paddingOf(context).bottom + 24,
+              bottom: bottom + (canReply ? 72 : 24),
               child: HashtagText(
                 clipForDisplay(story.caption),
                 style: _captionStyle,
@@ -686,7 +740,23 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          if (story.link != null) _viewPost(card),
+          if (!expired && !covered && story.link != null) _viewPost(card),
+          if (canReply)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: bottom + 12,
+              child: OutlinedButton.icon(
+                onPressed: _reply,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.black54,
+                  side: const BorderSide(color: Colors.white70),
+                ),
+                icon: const Icon(Icons.reply),
+                label: Text(context.l10n.replyToStory),
+              ),
+            ),
         ],
       ),
     );

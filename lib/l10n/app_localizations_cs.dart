@@ -448,8 +448,14 @@ class AppLocalizationsCs extends AppLocalizations {
   String get sensitiveContent => 'Citlivý obsah';
 
   @override
+  String get markExplicit => 'Označit jako explicitní';
+
+  @override
   String get sensitiveContentNote =>
-      'Příspěvek se skryje za upozornění (NIP-36).';
+      'Fotky a videa zůstanou skryté, dokud je divák nezobrazí.';
+
+  @override
+  String get replyToStory => 'Odpovědět na příběh';
 
   @override
   String get uploadingMedia => 'Nahrávání médií…';

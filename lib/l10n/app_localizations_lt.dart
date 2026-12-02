@@ -447,8 +447,14 @@ class AppLocalizationsLt extends AppLocalizations {
   String get sensitiveContent => 'Jautrus turinys';
 
   @override
+  String get markExplicit => 'Pažymėti kaip atvirą turinį';
+
+  @override
   String get sensitiveContentNote =>
-      'Įrašas bus paslėptas už įspėjimo (NIP-36).';
+      'Nuotraukos ir vaizdo įrašai lieka paslėpti, kol žiūrintysis pasirenka juos rodyti.';
+
+  @override
+  String get replyToStory => 'Atsakyti į istoriją';
 
   @override
   String get uploadingMedia => 'Įkeliama medija…';

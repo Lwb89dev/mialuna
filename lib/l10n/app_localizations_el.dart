@@ -453,8 +453,14 @@ class AppLocalizationsEl extends AppLocalizations {
   String get sensitiveContent => 'Ευαίσθητο περιεχόμενο';
 
   @override
+  String get markExplicit => 'Επισήμανση ως ρητό περιεχόμενο';
+
+  @override
   String get sensitiveContentNote =>
-      'Η ανάρτηση κρύβεται πίσω από προειδοποίηση (NIP-36).';
+      'Οι φωτογραφίες και τα βίντεο παραμένουν κρυφά μέχρι ο θεατής να επιλέξει να τα εμφανίσει.';
+
+  @override
+  String get replyToStory => 'Απάντηση στην ιστορία';
 
   @override
   String get uploadingMedia => 'Μεταφόρτωση πολυμέσων…';

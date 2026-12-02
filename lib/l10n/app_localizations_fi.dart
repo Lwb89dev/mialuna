@@ -448,8 +448,14 @@ class AppLocalizationsFi extends AppLocalizations {
   String get sensitiveContent => 'Arkaluonteinen sisältö';
 
   @override
+  String get markExplicit => 'Merkitse sopimattomaksi';
+
+  @override
   String get sensitiveContentNote =>
-      'Julkaisu piilotetaan varoituksen taakse (NIP-36).';
+      'Kuvat ja videot pysyvät piilossa, kunnes katsoja päättää näyttää ne.';
+
+  @override
+  String get replyToStory => 'Vastaa tarinaan';
 
   @override
   String get uploadingMedia => 'Ladataan mediaa…';

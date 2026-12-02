@@ -6,6 +6,8 @@ import '../../app/providers.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/nostr/event.dart';
 import '../../core/nostr/filter.dart';
+import '../../core/nostr/models/media_event.dart';
+import '../../core/nostr/nip19.dart';
 import '../../core/nostr/nip59.dart';
 import '../../core/nostr/relay.dart';
 import '../../core/nostr/relay_pool.dart';
@@ -17,6 +19,7 @@ import '../private/private_posts.dart';
 import '../social/moderation_controller.dart';
 import '../stories/story_views.dart';
 import '../trust/web_of_trust_controller.dart';
+import 'share_utils.dart';
 
 /// Relays suggested when a user turns on private messages for the first
 /// time (kind 10050). They accept gift wraps without authentication.
@@ -38,6 +41,7 @@ class DmMessage {
   final int createdAt;
   final String text;
   final DmStatus status;
+  final bool privateStoryQuote;
 
   const DmMessage({
     required this.id,
@@ -46,6 +50,7 @@ class DmMessage {
     required this.createdAt,
     required this.text,
     this.status = DmStatus.sent,
+    this.privateStoryQuote = false,
   });
 
   DmMessage copyWith({DmStatus? status}) => DmMessage(
@@ -55,6 +60,7 @@ class DmMessage {
     createdAt: createdAt,
     text: text,
     status: status ?? this.status,
+    privateStoryQuote: privateStoryQuote,
   );
 
   Map<String, dynamic> toJson() => {
@@ -63,6 +69,7 @@ class DmMessage {
     'me': fromMe,
     'at': createdAt,
     'text': text,
+    if (privateStoryQuote) 'privateStoryQuote': true,
   };
 
   static DmMessage? fromJson(Object? json) {
@@ -74,6 +81,7 @@ class DmMessage {
         fromMe: json['me'] as bool,
         createdAt: (json['at'] as num).toInt(),
         text: json['text'] as String,
+        privateStoryQuote: json['privateStoryQuote'] == true,
       );
     } catch (_) {
       return null;
@@ -163,6 +171,7 @@ class DmState {
 /// NIP-17 private messages: gift-wrapped (NIP-59), NIP-44 encrypted chat
 /// messages delivered through the recipient's own inbox relays (kind 10050).
 class DmController extends Notifier<DmState> {
+  static const _privateStoryQuoteTag = 'mialuna:private-story-quote';
   static const _fileMax = 3000;
 
   /// Wrap ids kept in memory: twice what is saved, so a flood of junk wraps
@@ -360,6 +369,9 @@ class DmController extends Notifier<DmState> {
       fromMe: fromMe,
       createdAt: rumor.createdAt,
       text: rumor.content,
+      privateStoryQuote: rumor.tags.any(
+        (t) => t.isNotEmpty && t.first == _privateStoryQuoteTag,
+      ),
     );
     _publishState();
     _scheduleSave();
@@ -559,15 +571,25 @@ class DmController extends Notifier<DmState> {
   /// Sends [text] to [peer]. The message is shown immediately and marked
   /// failed if no relay of the recipient accepts it. Throws [DmException]
   /// only for setup problems the user must fix.
-  Future<void> send(String peer, String text) async {
+  Future<void> send(String peer, String text, {MediaPost? story}) async {
     final signer = ref.read(authProvider).signer;
     final me = _pub;
-    final body = text.trim();
+    final message = text.trim();
     if (me == null || !signer.canEncrypt) {
       throw DmException(AppStrings.current.signInToSendPrivateMessages);
     }
-    if (body.isEmpty) return;
+    if (message.isEmpty) return;
     if (peer == me) throw DmException(AppStrings.current.cannotMessageYourself);
+    if (story != null && (!story.isStory || story.author != peer)) {
+      throw DmException(AppStrings.current.contentUnavailable);
+    }
+    final privateQuote = story?.isPrivate ?? false;
+    final hints = story == null || privateQuote
+        ? const <String>[]
+        : relayHintsFor(ref.container, story);
+    final body = story == null
+        ? message
+        : 'nostr:${Nip19.encodeNevent(story.id, relays: hints, author: story.author, kind: story.kind)}\n\n$message';
     final generation = _generation;
     bool active() =>
         generation == _generation && ref.read(authProvider).publicKey == me;
@@ -577,6 +599,9 @@ class DmController extends Notifier<DmState> {
       kind: NostrKinds.chatMessage,
       tags: [
         ['p', peer],
+        if (story != null)
+          ['q', story.id, hints.firstOrNull ?? '', story.author],
+        if (privateQuote) [_privateStoryQuoteTag],
       ],
       content: body,
     );
@@ -587,6 +612,7 @@ class DmController extends Notifier<DmState> {
       createdAt: rumor.createdAt,
       text: body,
       status: DmStatus.pending,
+      privateStoryQuote: privateQuote,
     );
     _publishState();
 

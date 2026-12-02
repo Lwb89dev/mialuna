@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mialuna/app/providers.dart';
 import 'package:mialuna/core/auth/auth_controller.dart';
 import 'package:mialuna/core/nostr/event.dart';
+import 'package:mialuna/core/nostr/models/media_event.dart';
+import 'package:mialuna/core/nostr/nip19.dart';
+import 'package:mialuna/core/nostr/nip59.dart';
 import 'package:mialuna/core/nostr/relay_pool.dart';
 import 'package:mialuna/core/nostr/signer.dart';
 import 'package:mialuna/core/storage/local_cache.dart';
@@ -179,6 +182,63 @@ void main() {
     final last = aliceApp.read(dmProvider).conversations[bob.publicKey]!.last!;
     expect(last.text, contains(ref));
   });
+
+  test(
+    'a close-friends story reply quotes the story inside the gift wrap',
+    () async {
+      final event = await signed(
+        bob,
+        kind: NostrKinds.story,
+        tags: [
+          ['imeta', 'url https://cdn.example.com/story.jpg', 'm image/jpeg'],
+          [MediaPost.audienceTag, MediaPost.closeFriendsAudience],
+          ['p', alice.publicKey],
+        ],
+      );
+      final story = MediaPost.tryParse(event, allowPrivate: true)!;
+      final aliceApp = appFor(alice, relay, tmp);
+      final bobApp = appFor(bob, relay, newDir());
+      aliceApp.listen(dmProvider, (_, _) {});
+      bobApp.listen(dmProvider, (_, _) {});
+      await eventually(
+        () =>
+            aliceApp.read(dmProvider).inboxConfigured == true &&
+            bobApp.read(dmProvider).inboxConfigured == true,
+      );
+      await aliceApp
+          .read(dmProvider.notifier)
+          .send(bob.publicKey, 'Love this!', story: story);
+      await eventually(
+        () =>
+            bobApp.read(dmProvider).conversations[alice.publicKey]?.last !=
+            null,
+      );
+
+      final message = bobApp
+          .read(dmProvider)
+          .conversations[alice.publicKey]!
+          .last!;
+      expect(message.privateStoryQuote, true);
+      expect(DmMessage.fromJson(message.toJson())?.privateStoryQuote, true);
+      expect(message.text, endsWith('Love this!'));
+      final ref = Nip19.decodeEventRef(
+        Nip19.eventRefPattern.firstMatch(message.text)!.group(0)!,
+      );
+      expect(ref.id, story.id);
+      expect(ref.author, bob.publicKey);
+      expect(ref.relays, isEmpty);
+
+      final wrap = relay.stored.singleWhere(
+        (e) =>
+            e.kind == NostrKinds.giftWrap &&
+            e.firstTagValue('p') == bob.publicKey,
+      );
+      expect(wrap.firstTagValue('q'), isNull);
+      final rumor = await GiftWrap.unwrap(signer: bob, wrap: wrap);
+      expect(rumor?.kind, NostrKinds.chatMessage);
+      expect(rumor?.tags, contains(equals(['q', story.id, '', bob.publicKey])));
+    },
+  );
 
   test(
     'writing to someone who never enabled private messages fails clearly',

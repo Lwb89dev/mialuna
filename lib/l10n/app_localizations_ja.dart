@@ -434,7 +434,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sensitiveContent => 'センシティブな内容';
 
   @override
-  String get sensitiveContentNote => '投稿は警告の後ろに隠れます（NIP-36）。';
+  String get markExplicit => '露骨な内容としてマーク';
+
+  @override
+  String get sensitiveContentNote => '写真や動画は、閲覧者が表示を選ぶまで非表示になります。';
+
+  @override
+  String get replyToStory => 'ストーリーに返信';
 
   @override
   String get uploadingMedia => 'メディアをアップロードしています…';

@@ -586,10 +586,12 @@ class SensitiveCover extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             reason?.isNotEmpty == true
-                ? reason!
+                ? clipForDisplay(reason!)
                 : context.l10n.sensitiveContent,
             style: const TextStyle(color: Colors.white70),
             textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 12),
           OutlinedButton(
@@ -601,6 +603,22 @@ class SensitiveCover extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Hides marked media in thumbnails. Open the post to reveal its media.
+class SensitiveMediaPlaceholder extends StatelessWidget {
+  const SensitiveMediaPlaceholder({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: context.l10n.sensitiveContent,
+    child: const ColoredBox(
+      color: Color(0xFF202020),
+      child: Center(
+        child: Icon(Icons.visibility_off_outlined, color: Colors.white70),
+      ),
+    ),
+  );
 }
 
 /// Caption with clickable #hashtags, collapsed after a few lines.

@@ -448,8 +448,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get sensitiveContent => 'Wrażliwe treści';
 
   @override
+  String get markExplicit => 'Oznacz jako treść dla dorosłych';
+
+  @override
   String get sensitiveContentNote =>
-      'Wpis zostanie ukryty za ostrzeżeniem (NIP-36).';
+      'Zdjęcia i filmy pozostaną ukryte, dopóki oglądający nie zdecyduje się ich wyświetlić.';
+
+  @override
+  String get replyToStory => 'Odpowiedz na relację';
 
   @override
   String get uploadingMedia => 'Przesyłanie mediów…';

@@ -446,8 +446,14 @@ class AppLocalizationsLv extends AppLocalizations {
   String get sensitiveContent => 'Jutīgs saturs';
 
   @override
+  String get markExplicit => 'Atzīmēt kā nepiedienīgu';
+
+  @override
   String get sensitiveContentNote =>
-      'Ieraksts būs paslēpts aiz brīdinājuma (NIP-36).';
+      'Fotoattēli un videoklipi paliek paslēpti, līdz skatītājs izvēlas tos rādīt.';
+
+  @override
+  String get replyToStory => 'Atbildēt uz stāstu';
 
   @override
   String get uploadingMedia => 'Augšupielādē multividi…';

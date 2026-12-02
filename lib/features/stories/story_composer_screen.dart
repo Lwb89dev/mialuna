@@ -375,6 +375,14 @@ class _StoryComposerScreenState extends ConsumerState<StoryComposerScreen> {
               // Neither means anything for close friends: their story is
               // never tagged, and its files cannot be kept for later.
               if (!closeOnly) ...[_tagChip(state), _deleteChip(state)],
+              FilterChip(
+                avatar: const Icon(Icons.visibility_off_outlined, size: 18),
+                label: Text(context.l10n.markExplicit),
+                selected: state.sensitive,
+                onSelected: state.isPublishing
+                    ? null
+                    : ref.read(composerProvider.notifier).setSensitive,
+              ),
             ],
           ),
           const SizedBox(height: 8),

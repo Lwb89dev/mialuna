@@ -450,8 +450,14 @@ class AppLocalizationsRo extends AppLocalizations {
   String get sensitiveContent => 'Conținut sensibil';
 
   @override
+  String get markExplicit => 'Marchează ca explicit';
+
+  @override
   String get sensitiveContentNote =>
-      'Postarea va fi ascunsă în spatele unui avertisment (NIP-36).';
+      'Fotografiile și videoclipurile rămân ascunse până când utilizatorul alege să le afișeze.';
+
+  @override
+  String get replyToStory => 'Răspunde la poveste';
 
   @override
   String get uploadingMedia => 'Se încarcă media…';

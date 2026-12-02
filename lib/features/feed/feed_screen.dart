@@ -78,14 +78,14 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   /// Refreshes posts and stories together. The connections are checked
   /// first: after the phone slept they are often dead without knowing it, and
   /// a refresh sent into them would bring nothing back.
-  Future<void> _refresh() async {
+  Future<void> _refresh({bool includeStories = true}) async {
     final pool = ref.read(relayPoolProvider);
     pool.connect();
     await pool.wake();
     if (!mounted) return;
     await Future.wait([
       ref.read(feedProvider(_mode).notifier).refresh(),
-      ref.read(storiesProvider.notifier).refresh(),
+      if (includeStories) ref.read(storiesProvider.notifier).refresh(),
     ]);
   }
 
@@ -132,11 +132,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       if (event != null && event.branch == 0) _scrollTopAndRefresh();
     });
     // Just published: the new post is at the top.
-    ref.listen(homeScrollTopProvider, (_, _) => _scrollTop());
+    ref.listen(homeScrollTopProvider, (_, _) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+      });
+    });
     // A different relay list (e.g. the user's NIP-65 list was just adopted)
     // means different content.
     ref.listen(settingsProvider.select((s) => s.relays), (prev, next) {
-      if (prev != null) _refresh();
+      if (prev != null) _refresh(includeStories: false);
     });
 
     return Scaffold(
