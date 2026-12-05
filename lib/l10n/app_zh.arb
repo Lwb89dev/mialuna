@@ -540,5 +540,10 @@
   "storyCheckFiles": "检查文件",
   "storyCheckGone": "服务器已不再提供这些文件。",
   "storyCheckOnline": "仍可在 {servers} 访问。",
-  "storyCheckUnclear": "服务器没有给出明确答复。"
+  "storyCheckUnclear": "服务器没有给出明确答复。",
+  "likeStory": "赞这条动态",
+  "storyLiked": "已赞这条动态",
+  "likedYourStory": "赞了你的动态",
+  "youLikedStory": "你赞了这条动态",
+  "systemNotificationStoryLike": "赞了你的动态"
 }

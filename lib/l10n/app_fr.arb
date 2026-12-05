@@ -540,5 +540,10 @@
   "storyCheckFiles": "Vérifier les fichiers",
   "storyCheckGone": "Le serveur ne sert plus ces fichiers.",
   "storyCheckOnline": "Toujours en ligne sur {servers}.",
-  "storyCheckUnclear": "Le serveur n'a pas donné de réponse claire."
+  "storyCheckUnclear": "Le serveur n'a pas donné de réponse claire.",
+  "likeStory": "Aimer la story",
+  "storyLiked": "Story aimée",
+  "likedYourStory": "A aimé ta story",
+  "youLikedStory": "Tu as aimé sa story",
+  "systemNotificationStoryLike": "a aimé ta story"
 }

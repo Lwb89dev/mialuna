@@ -568,5 +568,10 @@
   "storyCheckFiles": "Controlla i file",
   "storyCheckGone": "Il server non distribuisce più questi file.",
   "storyCheckOnline": "Ancora online su {servers}.",
-  "storyCheckUnclear": "Il server non ha dato una risposta chiara."
+  "storyCheckUnclear": "Il server non ha dato una risposta chiara.",
+  "likeStory": "Metti mi piace alla storia",
+  "storyLiked": "Ti piace questa storia",
+  "likedYourStory": "Ha messo mi piace alla tua storia",
+  "youLikedStory": "Hai messo mi piace alla storia",
+  "systemNotificationStoryLike": "ha messo mi piace alla tua storia"
 }

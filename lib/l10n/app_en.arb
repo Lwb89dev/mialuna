@@ -889,13 +889,26 @@
   "storyStateKept": "Kept · its files are not deleted",
   "storyStateFailed": "Could not be deleted",
   "storyFilesNotConfirmed": "Not confirmed by: {servers}",
-  "@storyFilesNotConfirmed": {"placeholders": {"servers": {}}},
+  "@storyFilesNotConfirmed": {
+    "placeholders": {
+      "servers": {}
+    }
+  },
   "storyKeep": "Keep",
   "storyDeleteWhenExpired": "Delete when it expires",
   "storyAskAgain": "Ask again",
   "storyCheckFiles": "Check files",
   "storyCheckGone": "The server no longer serves these files.",
   "storyCheckOnline": "Still online at {servers}.",
-  "@storyCheckOnline": {"placeholders": {"servers": {}}},
-  "storyCheckUnclear": "The server did not give a clear answer."
+  "@storyCheckOnline": {
+    "placeholders": {
+      "servers": {}
+    }
+  },
+  "storyCheckUnclear": "The server did not give a clear answer.",
+  "likeStory": "Like story",
+  "storyLiked": "Story liked",
+  "likedYourStory": "Liked your story",
+  "youLikedStory": "You liked their story",
+  "systemNotificationStoryLike": "liked your story"
 }

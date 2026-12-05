@@ -35,7 +35,9 @@ centralized platform.
   rotate, two fingers anywhere to resize) and their `#hashtags` are tappable;
   public or close friends only; share a post or reel into your story, where it
   opens when tapped; 9:16 crop; keep a story or delete it after 24 hours, and
-  see what happened to each; see who watched your story, from the note
+  see what happened to each; see who watched and liked your story, from the
+  note; reply to stories or like them with the moon, delivered into private
+  messages with the story attached
 - **Home & Discover** — Home shows the people you follow; Discover shows
   only your web of trust (media grid, hashtag and words search inside that
   network, official `#mialuna` feed) and finds people you trust by name
@@ -44,7 +46,8 @@ centralized platform.
   NIP-02 follow lists, bookmarks, NIP-57 Lightning zaps, notifications,
   profiles of anyone, pinch-to-zoom and inline video in the feed
 - **Private messages** — NIP-17 (gift-wrapped, NIP-44), with one-tap
-  forwarding of photos, videos, reels and stories from Home
+  forwarding of photos, videos, reels and stories from Home, plus private story
+  replies and moon story likes with the story preview attached
 - **Notifications** — red counts on the bell and the paper plane, and real
   Android notifications for reactions, comments and zaps on your Mialuna
   posts, plus private messages, while the app is in the background. The

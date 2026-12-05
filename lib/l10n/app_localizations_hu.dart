@@ -1953,4 +1953,19 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'A szerver nem adott egyértelmű választ.';
+
+  @override
+  String get likeStory => 'Történet kedvelése';
+
+  @override
+  String get storyLiked => 'Kedvelt történet';
+
+  @override
+  String get likedYourStory => 'Kedvelte a történetedet';
+
+  @override
+  String get youLikedStory => 'Kedvelted a történetet';
+
+  @override
+  String get systemNotificationStoryLike => 'kedvelte a történetedet';
 }

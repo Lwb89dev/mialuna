@@ -1964,4 +1964,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Der Server hat nicht eindeutig geantwortet.';
+
+  @override
+  String get likeStory => 'Story gefällt mir';
+
+  @override
+  String get storyLiked => 'Story mit Gefällt mir markiert';
+
+  @override
+  String get likedYourStory => 'Hat deine Story mit Gefällt mir markiert';
+
+  @override
+  String get youLikedStory => 'Dir gefällt diese Story';
+
+  @override
+  String get systemNotificationStoryLike => 'gefällt deine Story';
 }

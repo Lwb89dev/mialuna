@@ -540,5 +540,10 @@
   "storyCheckFiles": "ファイルを確認",
   "storyCheckGone": "サーバーはこれらのファイルを配信していません。",
   "storyCheckOnline": "{servers} でまだ公開されています。",
-  "storyCheckUnclear": "サーバーから明確な応答がありませんでした。"
+  "storyCheckUnclear": "サーバーから明確な応答がありませんでした。",
+  "likeStory": "ストーリーにいいね",
+  "storyLiked": "ストーリーにいいね済み",
+  "likedYourStory": "あなたのストーリーにいいねしました",
+  "youLikedStory": "ストーリーにいいねしました",
+  "systemNotificationStoryLike": "があなたのストーリーにいいねしました"
 }

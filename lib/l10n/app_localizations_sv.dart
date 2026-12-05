@@ -1953,4 +1953,19 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Servern gav inget tydligt svar.';
+
+  @override
+  String get likeStory => 'Gilla händelse';
+
+  @override
+  String get storyLiked => 'Gillade händelsen';
+
+  @override
+  String get likedYourStory => 'Gillade din händelse';
+
+  @override
+  String get youLikedStory => 'Du gillade händelsen';
+
+  @override
+  String get systemNotificationStoryLike => 'gillade din händelse';
 }

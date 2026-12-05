@@ -1949,4 +1949,19 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Server nedal jasnou odpověď.';
+
+  @override
+  String get likeStory => 'To se mi líbí u příběhu';
+
+  @override
+  String get storyLiked => 'Příběh se vám líbí';
+
+  @override
+  String get likedYourStory => 'Líbí se váš příběh';
+
+  @override
+  String get youLikedStory => 'Líbí se vám tento příběh';
+
+  @override
+  String get systemNotificationStoryLike => 'se líbí váš příběh';
 }

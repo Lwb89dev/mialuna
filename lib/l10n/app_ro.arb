@@ -540,5 +540,10 @@
   "storyCheckFiles": "Verifică fișierele",
   "storyCheckGone": "Serverul nu mai oferă aceste fișiere.",
   "storyCheckOnline": "Încă online pe {servers}.",
-  "storyCheckUnclear": "Serverul nu a dat un răspuns clar."
+  "storyCheckUnclear": "Serverul nu a dat un răspuns clar.",
+  "likeStory": "Apreciază povestea",
+  "storyLiked": "Poveste apreciată",
+  "likedYourStory": "A apreciat povestea ta",
+  "youLikedStory": "Ai apreciat povestea",
+  "systemNotificationStoryLike": "a apreciat povestea ta"
 }

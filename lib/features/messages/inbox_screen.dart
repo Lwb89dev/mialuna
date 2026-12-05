@@ -7,6 +7,7 @@ import '../../core/auth/auth_controller.dart';
 import '../../core/nostr/nip19.dart';
 import '../../l10n/strings.dart';
 import '../../core/platform/secure_window.dart';
+import '../feed/widgets/moon_like.dart';
 import '../profile/profile_widgets.dart';
 import '../search/people_search.dart';
 import 'chat_screen.dart';
@@ -31,6 +32,11 @@ String formatChatTime(int createdAtSeconds) {
 
 /// What a message looks like in a conversation list.
 String previewOf(DmMessage m) {
+  if (m.storyLike) {
+    return m.fromMe
+        ? AppStrings.current.youLikedStory
+        : AppStrings.current.likedYourStory;
+  }
   final prefix = m.fromMe ? AppStrings.current.youPrefix : '';
   if (Nip19.eventRefPattern.hasMatch(m.text)) {
     final rest = m.text.replaceAll(Nip19.eventRefPattern, '').trim();
@@ -139,14 +145,31 @@ class InboxScreen extends ConsumerWidget {
                       )
                     : theme.textTheme.titleSmall,
               ),
-              subtitle: Text(
-                previewOf(c.last!),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: c.unread > 0
-                    ? const TextStyle(fontWeight: FontWeight.w600)
-                    : null,
-              ),
+              subtitle: c.last!.storyLike
+                  ? Row(
+                      children: [
+                        const MoonLikeIcon(liked: true, size: 14),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            previewOf(c.last!),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: c.unread > 0
+                                ? const TextStyle(fontWeight: FontWeight.w600)
+                                : null,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      previewOf(c.last!),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: c.unread > 0
+                          ? const TextStyle(fontWeight: FontWeight.w600)
+                          : null,
+                    ),
               trailing: SizedBox(
                 width: 56,
                 child: FittedBox(

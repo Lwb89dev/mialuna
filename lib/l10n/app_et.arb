@@ -540,5 +540,10 @@
   "storyCheckFiles": "Kontrolli faile",
   "storyCheckGone": "Server ei jaga neid faile enam.",
   "storyCheckOnline": "Endiselt võrgus: {servers}.",
-  "storyCheckUnclear": "Server ei andnud selget vastust."
+  "storyCheckUnclear": "Server ei andnud selget vastust.",
+  "likeStory": "Meeldib lugu",
+  "storyLiked": "Lugu meeldis",
+  "likedYourStory": "Meeldis sinu lugu",
+  "youLikedStory": "Sulle meeldis see lugu",
+  "systemNotificationStoryLike": "meeldis sinu lugu"
 }

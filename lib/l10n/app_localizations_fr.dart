@@ -1955,4 +1955,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get storyCheckUnclear =>
       'Le serveur n\'a pas donné de réponse claire.';
+
+  @override
+  String get likeStory => 'Aimer la story';
+
+  @override
+  String get storyLiked => 'Story aimée';
+
+  @override
+  String get likedYourStory => 'A aimé ta story';
+
+  @override
+  String get youLikedStory => 'Tu as aimé sa story';
+
+  @override
+  String get systemNotificationStoryLike => 'a aimé ta story';
 }

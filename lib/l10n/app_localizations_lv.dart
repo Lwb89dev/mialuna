@@ -1946,4 +1946,19 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Serveris nesniedza skaidru atbildi.';
+
+  @override
+  String get likeStory => 'Patīk stāsts';
+
+  @override
+  String get storyLiked => 'Stāsts patika';
+
+  @override
+  String get likedYourStory => 'Patika tavs stāsts';
+
+  @override
+  String get youLikedStory => 'Tev patika stāsts';
+
+  @override
+  String get systemNotificationStoryLike => 'patika tavs stāsts';
 }

@@ -5,6 +5,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.32.0] — 2026-12-05 — Story likes in private messages
+
+### Added
+
+- Like someone's story with the moon right from the story viewer. The like
+  arrives in their private messages (NIP-17) with the story preview and the
+  moon badge attached, works for close-friends stories too, and falls back to
+  a full moon emoji on other Nostr clients.
+- The story viewers sheet marks people who liked your story with a glowing
+  moon, places them at the top of the list, and includes likers even when view
+  receipts are turned off.
+- Conversation previews in the inbox and background message notifications
+  indicate when someone liked your story, while keeping lock-screen
+  notifications private.
+
 ## [0.31.0] — 2026-12-02 — Faster stories and private replies
 
 ### Added

@@ -1945,4 +1945,19 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Serveren gav ikke et klart svar.';
+
+  @override
+  String get likeStory => 'Synes godt om historie';
+
+  @override
+  String get storyLiked => 'Synes godt om historien';
+
+  @override
+  String get likedYourStory => 'Synes godt om din historie';
+
+  @override
+  String get youLikedStory => 'Du syntes godt om historien';
+
+  @override
+  String get systemNotificationStoryLike => 'synes godt om din historie';
 }

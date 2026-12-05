@@ -1954,4 +1954,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'De server gaf geen duidelijk antwoord.';
+
+  @override
+  String get likeStory => 'Verhaal leuk vinden';
+
+  @override
+  String get storyLiked => 'Verhaal leuk gevonden';
+
+  @override
+  String get likedYourStory => 'Vond je verhaal leuk';
+
+  @override
+  String get youLikedStory => 'Je vond het verhaal leuk';
+
+  @override
+  String get systemNotificationStoryLike => 'vond je verhaal leuk';
 }

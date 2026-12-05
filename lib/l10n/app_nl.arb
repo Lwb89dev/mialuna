@@ -540,5 +540,10 @@
   "storyCheckFiles": "Bestanden controleren",
   "storyCheckGone": "De server biedt deze bestanden niet meer aan.",
   "storyCheckOnline": "Nog online op {servers}.",
-  "storyCheckUnclear": "De server gaf geen duidelijk antwoord."
+  "storyCheckUnclear": "De server gaf geen duidelijk antwoord.",
+  "likeStory": "Verhaal leuk vinden",
+  "storyLiked": "Verhaal leuk gevonden",
+  "likedYourStory": "Vond je verhaal leuk",
+  "youLikedStory": "Je vond het verhaal leuk",
+  "systemNotificationStoryLike": "vond je verhaal leuk"
 }

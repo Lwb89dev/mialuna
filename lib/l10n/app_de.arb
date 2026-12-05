@@ -540,5 +540,10 @@
   "storyCheckFiles": "Dateien prüfen",
   "storyCheckGone": "Der Server liefert diese Dateien nicht mehr aus.",
   "storyCheckOnline": "Noch online auf {servers}.",
-  "storyCheckUnclear": "Der Server hat nicht eindeutig geantwortet."
+  "storyCheckUnclear": "Der Server hat nicht eindeutig geantwortet.",
+  "likeStory": "Story gefällt mir",
+  "storyLiked": "Story mit Gefällt mir markiert",
+  "likedYourStory": "Hat deine Story mit Gefällt mir markiert",
+  "youLikedStory": "Dir gefällt diese Story",
+  "systemNotificationStoryLike": "gefällt deine Story"
 }

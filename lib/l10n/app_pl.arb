@@ -540,5 +540,10 @@
   "storyCheckFiles": "Sprawdź pliki",
   "storyCheckGone": "Serwer już nie udostępnia tych plików.",
   "storyCheckOnline": "Nadal dostępne na {servers}.",
-  "storyCheckUnclear": "Serwer nie dał jasnej odpowiedzi."
+  "storyCheckUnclear": "Serwer nie dał jasnej odpowiedzi.",
+  "likeStory": "Polub relację",
+  "storyLiked": "Polubiono relację",
+  "likedYourStory": "Polubił(a) Twoją relację",
+  "youLikedStory": "Polubiłeś(-aś) tę relację",
+  "systemNotificationStoryLike": "polubił(a) Twoją relację"
 }

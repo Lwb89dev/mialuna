@@ -540,5 +540,10 @@
   "storyCheckFiles": "Tarkista tiedostot",
   "storyCheckGone": "Palvelin ei enää jaa näitä tiedostoja.",
   "storyCheckOnline": "Yhä verkossa: {servers}.",
-  "storyCheckUnclear": "Palvelin ei antanut selvää vastausta."
+  "storyCheckUnclear": "Palvelin ei antanut selvää vastausta.",
+  "likeStory": "Tykkää tarinasta",
+  "storyLiked": "Tykätty tarinasta",
+  "likedYourStory": "Tykkäsi tarinastasi",
+  "youLikedStory": "Tykkäsit tarinasta",
+  "systemNotificationStoryLike": "tykkäsi tarinastasi"
 }

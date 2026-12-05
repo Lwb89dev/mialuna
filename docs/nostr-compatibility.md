@@ -84,6 +84,13 @@ Mialuna implements and with which conventions.
   Other NIP-17 clients show it as a link; Mialuna renders a preview card.
 - A story reply goes to its author as a kind 14 message. The encrypted
   message includes a `q` tag alongside the `nostr:nevent1…` reference.
+- A story like (moon) goes to its author the same way: a kind 14 message with
+  the `nostr:nevent1…` reference, `🌕` fallback text, the `q` tag, and
+  `["mialuna:story-like"]` inside the encrypted rumor (plus
+  `["mialuna:private-story-quote"]` with no relay hints for close-friends
+  stories). Mialuna renders the story preview with the glowing moon badge in
+  the conversation and marks the liker in the story's viewers list; other
+  NIP-17 clients show the story reference and `🌕`.
 - For close-friends story replies, Mialuna omits relay hints and adds a
   `["mialuna:private-story-quote"]` tag inside the encrypted rumor. The app
   resolves that reference from the recipient's local close-friends store.

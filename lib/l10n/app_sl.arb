@@ -540,5 +540,10 @@
   "storyCheckFiles": "Preveri datoteke",
   "storyCheckGone": "Strežnik teh datotek ne ponuja več.",
   "storyCheckOnline": "Še vedno na spletu: {servers}.",
-  "storyCheckUnclear": "Strežnik ni dal jasnega odgovora."
+  "storyCheckUnclear": "Strežnik ni dal jasnega odgovora.",
+  "likeStory": "Všečkaj zgodbo",
+  "storyLiked": "Zgodba ti je všeč",
+  "likedYourStory": "Všečkal(a) je tvojo zgodbo",
+  "youLikedStory": "Všečkal(a) si zgodbo",
+  "systemNotificationStoryLike": "je všečkal(a) tvojo zgodbo"
 }

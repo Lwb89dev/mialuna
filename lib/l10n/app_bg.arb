@@ -540,5 +540,10 @@
   "storyCheckFiles": "Провери файловете",
   "storyCheckGone": "Сървърът вече не предоставя тези файлове.",
   "storyCheckOnline": "Все още онлайн на {servers}.",
-  "storyCheckUnclear": "Сървърът не даде ясен отговор."
+  "storyCheckUnclear": "Сървърът не даде ясен отговор.",
+  "likeStory": "Харесай историята",
+  "storyLiked": "Историята е харесана",
+  "likedYourStory": "Хареса твоята история",
+  "youLikedStory": "Хареса историята",
+  "systemNotificationStoryLike": "хареса твоята история"
 }

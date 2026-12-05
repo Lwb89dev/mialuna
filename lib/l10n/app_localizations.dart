@@ -3389,6 +3389,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server did not give a clear answer.'**
   String get storyCheckUnclear;
+
+  /// No description provided for @likeStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Like story'**
+  String get likeStory;
+
+  /// No description provided for @storyLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'Story liked'**
+  String get storyLiked;
+
+  /// No description provided for @likedYourStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked your story'**
+  String get likedYourStory;
+
+  /// No description provided for @youLikedStory.
+  ///
+  /// In en, this message translates to:
+  /// **'You liked their story'**
+  String get youLikedStory;
+
+  /// No description provided for @systemNotificationStoryLike.
+  ///
+  /// In en, this message translates to:
+  /// **'liked your story'**
+  String get systemNotificationStoryLike;
 }
 
 class _AppLocalizationsDelegate

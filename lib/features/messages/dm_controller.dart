@@ -42,6 +42,8 @@ class DmMessage {
   final String text;
   final DmStatus status;
   final bool privateStoryQuote;
+  final bool storyLike;
+  final String? quotedEventId;
 
   const DmMessage({
     required this.id,
@@ -51,6 +53,8 @@ class DmMessage {
     required this.text,
     this.status = DmStatus.sent,
     this.privateStoryQuote = false,
+    this.storyLike = false,
+    this.quotedEventId,
   });
 
   DmMessage copyWith({DmStatus? status}) => DmMessage(
@@ -61,6 +65,8 @@ class DmMessage {
     text: text,
     status: status ?? this.status,
     privateStoryQuote: privateStoryQuote,
+    storyLike: storyLike,
+    quotedEventId: quotedEventId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -70,11 +76,14 @@ class DmMessage {
     'at': createdAt,
     'text': text,
     if (privateStoryQuote) 'privateStoryQuote': true,
+    if (storyLike) 'storyLike': true,
+    if (quotedEventId != null) 'quotedEventId': quotedEventId,
   };
 
   static DmMessage? fromJson(Object? json) {
     if (json is! Map) return null;
     try {
+      final rawQuoted = json['quotedEventId'];
       return DmMessage(
         id: json['id'] as String,
         peer: json['peer'] as String,
@@ -82,6 +91,8 @@ class DmMessage {
         createdAt: (json['at'] as num).toInt(),
         text: json['text'] as String,
         privateStoryQuote: json['privateStoryQuote'] == true,
+        storyLike: json['storyLike'] == true,
+        quotedEventId: rawQuoted is String ? rawQuoted : null,
       );
     } catch (_) {
       return null;
@@ -150,6 +161,39 @@ class DmState {
       .where((c) => !c.isRequest)
       .fold(0, (n, c) => n + c.unread);
 
+  /// Whether this account already liked [storyId] (pending or delivered).
+  bool hasLikedStory(String storyId) {
+    for (final c in conversations.values) {
+      for (final m in c.messages) {
+        if (m.fromMe &&
+            m.storyLike &&
+            m.quotedEventId == storyId &&
+            m.status != DmStatus.failed) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// People (outside message requests) who liked [storyId], with the latest
+  /// timestamp each one liked it.
+  Map<String, int> storyLikers(String storyId) {
+    final result = <String, int>{};
+    for (final c in conversations.values) {
+      if (c.isRequest) continue;
+      for (final m in c.messages) {
+        if (!m.fromMe && m.storyLike && m.quotedEventId == storyId) {
+          final prev = result[m.peer];
+          if (prev == null || m.createdAt > prev) {
+            result[m.peer] = m.createdAt;
+          }
+        }
+      }
+    }
+    return result;
+  }
+
   DmState copyWith({
     Map<String, Conversation>? conversations,
     bool? loading,
@@ -172,6 +216,9 @@ class DmState {
 /// messages delivered through the recipient's own inbox relays (kind 10050).
 class DmController extends Notifier<DmState> {
   static const _privateStoryQuoteTag = 'mialuna:private-story-quote';
+  static const _storyLikeTag = 'mialuna:story-like';
+  static const _storyLikeFallbackEmoji = '🌕';
+  static final _hex64 = RegExp(r'^[0-9a-f]{64}$');
   static const _fileMax = 3000;
 
   /// Wrap ids kept in memory: twice what is saved, so a flood of junk wraps
@@ -363,6 +410,23 @@ class DmController extends Notifier<DmState> {
       return;
     }
     if (_messages.containsKey(rumor.id)) return;
+    final rawQuoted = rumor.firstTag('q');
+    final quotedEventId = rawQuoted != null && _hex64.hasMatch(rawQuoted)
+        ? rawQuoted
+        : null;
+    final refMatch = Nip19.eventRefPattern.firstMatch(rumor.content);
+    String? contentRefId;
+    if (refMatch != null) {
+      try {
+        contentRefId = Nip19.decodeEventRef(refMatch.group(0)!).id;
+      } on FormatException {
+        contentRefId = null;
+      }
+    }
+    final isStoryLike =
+        quotedEventId != null &&
+        contentRefId == quotedEventId &&
+        rumor.tags.any((t) => t.isNotEmpty && t.first == _storyLikeTag);
     _messages[rumor.id] = DmMessage(
       id: rumor.id,
       peer: peer,
@@ -372,16 +436,18 @@ class DmController extends Notifier<DmState> {
       privateStoryQuote: rumor.tags.any(
         (t) => t.isNotEmpty && t.first == _privateStoryQuoteTag,
       ),
+      storyLike: isStoryLike,
+      quotedEventId: quotedEventId,
     );
     _publishState();
     _scheduleSave();
-    if (!fromMe) _announce(peer, rumor.createdAt);
+    if (!fromMe) _announce(peer, rumor.createdAt, storyLike: isStoryLike);
   }
 
   /// A message from somebody else, unread, in a conversation that is not a
   /// request: the phone is told. Its sender and text never reach the lock
   /// screen: the notification only says that a private message came.
-  void _announce(String peer, int createdAt) {
+  void _announce(String peer, int createdAt, {bool storyLike = false}) {
     if (!_live || createdAt <= _readUpTo(peer)) return;
     final conversation = state.conversations[peer];
     if (conversation == null || conversation.isRequest) return;
@@ -397,7 +463,9 @@ class DmController extends Notifier<DmState> {
               channel: NotifyChannel.messages,
               id: notificationIdFor(peer),
               title: name,
-              body: l10n.systemNotificationMessage,
+              body: storyLike
+                  ? l10n.systemNotificationStoryLike
+                  : l10n.systemNotificationMessage,
               publicTitle: 'Mialuna',
               publicBody: l10n.systemNotificationNewMessage,
               route: 'chat:$peer',
@@ -571,7 +639,31 @@ class DmController extends Notifier<DmState> {
   /// Sends [text] to [peer]. The message is shown immediately and marked
   /// failed if no relay of the recipient accepts it. Throws [DmException]
   /// only for setup problems the user must fix.
-  Future<void> send(String peer, String text, {MediaPost? story}) async {
+  Future<void> send(String peer, String text, {MediaPost? story}) =>
+      _sendMessage(peer, text, story: story, storyLike: false);
+
+  /// Likes [story] with the moon, delivering it into the author's private
+  /// messages (just like a story reply). Idempotent: liking a story already
+  /// liked is a no-op.
+  Future<void> likeStory(MediaPost story) async {
+    if (!story.isStory || story.isExpired(ref.read(unixClockProvider)())) {
+      throw DmException(AppStrings.current.contentUnavailable);
+    }
+    if (state.hasLikedStory(story.id)) return;
+    await _sendMessage(
+      story.author,
+      _storyLikeFallbackEmoji,
+      story: story,
+      storyLike: true,
+    );
+  }
+
+  Future<void> _sendMessage(
+    String peer,
+    String text, {
+    MediaPost? story,
+    required bool storyLike,
+  }) async {
     final signer = ref.read(authProvider).signer;
     final me = _pub;
     final message = text.trim();
@@ -602,6 +694,7 @@ class DmController extends Notifier<DmState> {
         if (story != null)
           ['q', story.id, hints.firstOrNull ?? '', story.author],
         if (privateQuote) [_privateStoryQuoteTag],
+        if (storyLike) [_storyLikeTag],
       ],
       content: body,
     );
@@ -613,13 +706,19 @@ class DmController extends Notifier<DmState> {
       text: body,
       status: DmStatus.pending,
       privateStoryQuote: privateQuote,
+      storyLike: storyLike,
+      quotedEventId: story?.id,
     );
     _publishState();
 
     void mark(DmStatus status) {
       final m = _messages[rumor.id];
       if (m != null) {
-        _messages[rumor.id] = m.copyWith(status: status);
+        if (storyLike && status == DmStatus.failed) {
+          _messages.remove(rumor.id);
+        } else {
+          _messages[rumor.id] = m.copyWith(status: status);
+        }
         _publishState();
         _scheduleSave();
       }

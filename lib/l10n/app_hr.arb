@@ -540,5 +540,10 @@
   "storyCheckFiles": "Provjeri datoteke",
   "storyCheckGone": "Poslužitelj više ne poslužuje te datoteke.",
   "storyCheckOnline": "Još je na mreži: {servers}.",
-  "storyCheckUnclear": "Poslužitelj nije dao jasan odgovor."
+  "storyCheckUnclear": "Poslužitelj nije dao jasan odgovor.",
+  "likeStory": "Sviđa mi se priča",
+  "storyLiked": "Priča ti se sviđa",
+  "likedYourStory": "Sviđa mu/joj se tvoja priča",
+  "youLikedStory": "Sviđa ti se ova priča",
+  "systemNotificationStoryLike": "sviđa se tvoja priča"
 }

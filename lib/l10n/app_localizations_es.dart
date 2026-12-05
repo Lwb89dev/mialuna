@@ -1953,4 +1953,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'El servidor no dio una respuesta clara.';
+
+  @override
+  String get likeStory => 'Me gusta la historia';
+
+  @override
+  String get storyLiked => 'Te gusta esta historia';
+
+  @override
+  String get likedYourStory => 'Le gustó tu historia';
+
+  @override
+  String get youLikedStory => 'Te gustó su historia';
+
+  @override
+  String get systemNotificationStoryLike => 'le gustó tu historia';
 }

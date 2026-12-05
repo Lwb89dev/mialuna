@@ -540,5 +540,10 @@
   "storyCheckFiles": "Comprobar archivos",
   "storyCheckGone": "El servidor ya no sirve estos archivos.",
   "storyCheckOnline": "Sigue en línea en {servers}.",
-  "storyCheckUnclear": "El servidor no dio una respuesta clara."
+  "storyCheckUnclear": "El servidor no dio una respuesta clara.",
+  "likeStory": "Me gusta la historia",
+  "storyLiked": "Te gusta esta historia",
+  "likedYourStory": "Le gustó tu historia",
+  "youLikedStory": "Te gustó su historia",
+  "systemNotificationStoryLike": "le gustó tu historia"
 }

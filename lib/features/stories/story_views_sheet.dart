@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/strings.dart';
+import '../feed/widgets/moon_like.dart';
 import '../feed/widgets/post_card.dart' show formatPostTime;
+import '../messages/dm_controller.dart';
 import '../profile/profile_widgets.dart';
 import 'story_views.dart';
 
@@ -24,6 +26,18 @@ class StoryViewersSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final viewers = ref.watch(storyViewsProvider.select((s) => s.of(storyId)));
+    final likers = ref.watch(dmProvider).storyLikers(storyId);
+    final entries =
+        <({String pubkey, int at, bool liked})>[
+          for (final v in viewers)
+            (pubkey: v.pubkey, at: v.at, liked: likers.containsKey(v.pubkey)),
+          for (final e in likers.entries)
+            if (!viewers.any((v) => v.pubkey == e.key))
+              (pubkey: e.key, at: e.value, liked: true),
+        ]..sort((a, b) {
+          if (a.liked != b.liked) return a.liked ? -1 : 1;
+          return b.at.compareTo(a.at);
+        });
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.7,
@@ -35,11 +49,11 @@ class StoryViewersSheet extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              context.l10n.storySeenBy(viewers.length),
+              context.l10n.storySeenBy(entries.length),
               style: theme.textTheme.titleMedium,
             ),
           ),
-          if (viewers.isEmpty)
+          if (entries.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
@@ -53,15 +67,27 @@ class StoryViewersSheet extends ConsumerWidget {
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,
-                itemCount: viewers.length,
-                itemBuilder: (context, i) => ListTile(
-                  leading: ProfileAvatar(pubkey: viewers[i].pubkey),
-                  title: AuthorName(pubkey: viewers[i].pubkey),
-                  trailing: Text(
-                    formatPostTime(viewers[i].at),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
+                itemCount: entries.length,
+                itemBuilder: (context, i) {
+                  final entry = entries[i];
+                  return ListTile(
+                    leading: ProfileAvatar(pubkey: entry.pubkey),
+                    title: AuthorName(pubkey: entry.pubkey),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (entry.liked) ...[
+                          const MoonLikeIcon(liked: true, size: 18),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          formatPostTime(entry.at),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
           Padding(

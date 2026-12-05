@@ -1948,4 +1948,19 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Poslužitelj nije dao jasan odgovor.';
+
+  @override
+  String get likeStory => 'Sviđa mi se priča';
+
+  @override
+  String get storyLiked => 'Priča ti se sviđa';
+
+  @override
+  String get likedYourStory => 'Sviđa mu/joj se tvoja priča';
+
+  @override
+  String get youLikedStory => 'Sviđa ti se ova priča';
+
+  @override
+  String get systemNotificationStoryLike => 'sviđa se tvoja priča';
 }

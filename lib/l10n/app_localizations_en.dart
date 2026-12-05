@@ -1942,4 +1942,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'The server did not give a clear answer.';
+
+  @override
+  String get likeStory => 'Like story';
+
+  @override
+  String get storyLiked => 'Story liked';
+
+  @override
+  String get likedYourStory => 'Liked your story';
+
+  @override
+  String get youLikedStory => 'You liked their story';
+
+  @override
+  String get systemNotificationStoryLike => 'liked your story';
 }

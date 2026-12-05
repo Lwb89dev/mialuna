@@ -540,5 +540,10 @@
   "storyCheckFiles": "Έλεγχος αρχείων",
   "storyCheckGone": "Ο διακομιστής δεν διαθέτει πια αυτά τα αρχεία.",
   "storyCheckOnline": "Ακόμη διαθέσιμα στο {servers}.",
-  "storyCheckUnclear": "Ο διακομιστής δεν έδωσε σαφή απάντηση."
+  "storyCheckUnclear": "Ο διακομιστής δεν έδωσε σαφή απάντηση.",
+  "likeStory": "Μου αρέσει η ιστορία",
+  "storyLiked": "Σου άρεσε η ιστορία",
+  "likedYourStory": "Του/της άρεσε η ιστορία σου",
+  "youLikedStory": "Σου άρεσε η ιστορία",
+  "systemNotificationStoryLike": "του/της άρεσε η ιστορία σου"
 }

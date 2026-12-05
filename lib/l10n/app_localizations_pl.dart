@@ -1956,4 +1956,19 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Serwer nie dał jasnej odpowiedzi.';
+
+  @override
+  String get likeStory => 'Polub relację';
+
+  @override
+  String get storyLiked => 'Polubiono relację';
+
+  @override
+  String get likedYourStory => 'Polubił(a) Twoją relację';
+
+  @override
+  String get youLikedStory => 'Polubiłeś(-aś) tę relację';
+
+  @override
+  String get systemNotificationStoryLike => 'polubił(a) Twoją relację';
 }

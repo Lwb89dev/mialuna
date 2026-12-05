@@ -1950,4 +1950,19 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Server ei andnud selget vastust.';
+
+  @override
+  String get likeStory => 'Meeldib lugu';
+
+  @override
+  String get storyLiked => 'Lugu meeldis';
+
+  @override
+  String get likedYourStory => 'Meeldis sinu lugu';
+
+  @override
+  String get youLikedStory => 'Sulle meeldis see lugu';
+
+  @override
+  String get systemNotificationStoryLike => 'meeldis sinu lugu';
 }

@@ -540,5 +540,10 @@
   "storyCheckFiles": "Kontrollera filer",
   "storyCheckGone": "Servern levererar inte längre filerna.",
   "storyCheckOnline": "Finns fortfarande på {servers}.",
-  "storyCheckUnclear": "Servern gav inget tydligt svar."
+  "storyCheckUnclear": "Servern gav inget tydligt svar.",
+  "likeStory": "Gilla händelse",
+  "storyLiked": "Gillade händelsen",
+  "likedYourStory": "Gillade din händelse",
+  "youLikedStory": "Du gillade händelsen",
+  "systemNotificationStoryLike": "gillade din händelse"
 }

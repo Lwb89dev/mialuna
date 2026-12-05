@@ -5,6 +5,7 @@ import '../../core/nostr/models/media_event.dart';
 import '../../core/nostr/nip19.dart';
 import '../../l10n/strings.dart';
 import '../feed/widgets/inline_video.dart';
+import '../feed/widgets/moon_like.dart';
 import '../feed/widgets/nostr_image.dart';
 import '../feed/widgets/post_card.dart';
 import '../../core/platform/secure_window.dart';
@@ -228,14 +229,70 @@ class _Bubble extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (refMatch != null) ...[
-                SharedPostPreview(
-                  reference: refMatch.group(0)!,
-                  privateStory: message.privateStoryQuote,
+              if (message.storyLike) ...[
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const MoonLikeIcon(liked: true, size: 16),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        mine
+                            ? context.l10n.youLikedStory
+                            : context.l10n.likedYourStory,
+                        style: TextStyle(
+                          color: fg,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                if (text.isNotEmpty) const SizedBox(height: 6),
+                const SizedBox(height: 6),
               ],
-              if (text.isNotEmpty)
+              if (refMatch != null) ...[
+                if (message.storyLike)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        SharedPostPreview(
+                          reference: refMatch.group(0)!,
+                          privateStory: message.privateStoryQuote,
+                        ),
+                        Positioned(
+                          right: 10,
+                          bottom: -10,
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface,
+                              shape: BoxShape.circle,
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Colors.black38,
+                                  blurRadius: 6,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const MoonLikeIcon(liked: true, size: 22),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  SharedPostPreview(
+                    reference: refMatch.group(0)!,
+                    privateStory: message.privateStoryQuote,
+                  ),
+                if (!message.storyLike && text.isNotEmpty)
+                  const SizedBox(height: 6),
+              ],
+              if (!message.storyLike && text.isNotEmpty)
                 SelectableText(
                   clipForDisplay(text),
                   style: TextStyle(color: fg),

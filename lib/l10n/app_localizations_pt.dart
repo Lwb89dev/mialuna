@@ -1956,4 +1956,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'O servidor não deu uma resposta clara.';
+
+  @override
+  String get likeStory => 'Curtir story';
+
+  @override
+  String get storyLiked => 'Story curtido';
+
+  @override
+  String get likedYourStory => 'Curtiu seu story';
+
+  @override
+  String get youLikedStory => 'Você curtiu o story';
+
+  @override
+  String get systemNotificationStoryLike => 'curtiu seu story';
 }

@@ -1964,4 +1964,19 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Ο διακομιστής δεν έδωσε σαφή απάντηση.';
+
+  @override
+  String get likeStory => 'Μου αρέσει η ιστορία';
+
+  @override
+  String get storyLiked => 'Σου άρεσε η ιστορία';
+
+  @override
+  String get likedYourStory => 'Του/της άρεσε η ιστορία σου';
+
+  @override
+  String get youLikedStory => 'Σου άρεσε η ιστορία';
+
+  @override
+  String get systemNotificationStoryLike => 'του/της άρεσε η ιστορία σου';
 }

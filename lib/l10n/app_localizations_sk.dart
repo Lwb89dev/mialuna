@@ -1950,4 +1950,19 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Server nedal jasnú odpoveď.';
+
+  @override
+  String get likeStory => 'Páči sa mi príbeh';
+
+  @override
+  String get storyLiked => 'Príbeh sa vám páči';
+
+  @override
+  String get likedYourStory => 'Páči sa váš príbeh';
+
+  @override
+  String get youLikedStory => 'Páči sa vám tento príbeh';
+
+  @override
+  String get systemNotificationStoryLike => 'sa páči váš príbeh';
 }

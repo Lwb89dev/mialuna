@@ -540,5 +540,10 @@
   "storyCheckFiles": "Tikrinti failus",
   "storyCheckGone": "Serveris šių failų nebeteikia.",
   "storyCheckOnline": "Vis dar pasiekiama: {servers}.",
-  "storyCheckUnclear": "Serveris nepateikė aiškaus atsakymo."
+  "storyCheckUnclear": "Serveris nepateikė aiškaus atsakymo.",
+  "likeStory": "Patinka istorija",
+  "storyLiked": "Istorija patiko",
+  "likedYourStory": "Patiko tavo istorija",
+  "youLikedStory": "Tau patiko istorija",
+  "systemNotificationStoryLike": "patiko tavo istorija"
 }

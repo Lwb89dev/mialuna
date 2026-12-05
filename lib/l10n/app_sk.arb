@@ -540,5 +540,10 @@
   "storyCheckFiles": "Skontrolovať súbory",
   "storyCheckGone": "Server už tieto súbory neposkytuje.",
   "storyCheckOnline": "Stále online na {servers}.",
-  "storyCheckUnclear": "Server nedal jasnú odpoveď."
+  "storyCheckUnclear": "Server nedal jasnú odpoveď.",
+  "likeStory": "Páči sa mi príbeh",
+  "storyLiked": "Príbeh sa vám páči",
+  "likedYourStory": "Páči sa váš príbeh",
+  "youLikedStory": "Páči sa vám tento príbeh",
+  "systemNotificationStoryLike": "sa páči váš príbeh"
 }

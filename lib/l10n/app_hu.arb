@@ -540,5 +540,10 @@
   "storyCheckFiles": "Fájlok ellenőrzése",
   "storyCheckGone": "A szerver már nem szolgálja ki ezeket a fájlokat.",
   "storyCheckOnline": "Még elérhető itt: {servers}.",
-  "storyCheckUnclear": "A szerver nem adott egyértelmű választ."
+  "storyCheckUnclear": "A szerver nem adott egyértelmű választ.",
+  "likeStory": "Történet kedvelése",
+  "storyLiked": "Kedvelt történet",
+  "likedYourStory": "Kedvelte a történetedet",
+  "youLikedStory": "Kedvelted a történetet",
+  "systemNotificationStoryLike": "kedvelte a történetedet"
 }

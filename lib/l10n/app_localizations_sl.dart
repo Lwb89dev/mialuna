@@ -1949,4 +1949,19 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Strežnik ni dal jasnega odgovora.';
+
+  @override
+  String get likeStory => 'Všečkaj zgodbo';
+
+  @override
+  String get storyLiked => 'Zgodba ti je všeč';
+
+  @override
+  String get likedYourStory => 'Všečkal(a) je tvojo zgodbo';
+
+  @override
+  String get youLikedStory => 'Všečkal(a) si zgodbo';
+
+  @override
+  String get systemNotificationStoryLike => 'je všečkal(a) tvojo zgodbo';
 }

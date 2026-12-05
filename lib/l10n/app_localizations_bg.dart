@@ -1952,4 +1952,19 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Сървърът не даде ясен отговор.';
+
+  @override
+  String get likeStory => 'Харесай историята';
+
+  @override
+  String get storyLiked => 'Историята е харесана';
+
+  @override
+  String get likedYourStory => 'Хареса твоята история';
+
+  @override
+  String get youLikedStory => 'Хареса историята';
+
+  @override
+  String get systemNotificationStoryLike => 'хареса твоята история';
 }

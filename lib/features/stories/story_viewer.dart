@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
@@ -15,6 +16,7 @@ import '../../l10n/strings.dart';
 import '../explore/hashtag_link.dart';
 import '../feed/widgets/hashtag_text.dart';
 import '../feed/widgets/inline_video.dart';
+import '../feed/widgets/moon_like.dart';
 import '../feed/widgets/nostr_image.dart';
 import '../feed/widgets/post_card.dart'
     show
@@ -24,6 +26,7 @@ import '../feed/widgets/post_card.dart'
         SensitiveMediaPlaceholder,
         closeFriendsGreen;
 import '../messages/chat_screen.dart';
+import '../messages/dm_controller.dart';
 import '../messages/send_to_sheet.dart';
 import '../messages/share_utils.dart';
 import '../profile/profile_screen.dart';
@@ -76,6 +79,8 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
 
   /// The post a story shows is being looked up.
   bool _opening = false;
+  final Set<String> _likingIds = {};
+  int _likeBurst = 0;
 
   /// Kept for [dispose]: a widget's `ref` is gone by then, and the receipts
   /// still have to leave.
@@ -386,6 +391,31 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
     if (mounted) _setPaused(false);
   }
 
+  Future<void> _likeStory(bool alreadyLiked) async {
+    final story = _story;
+    if (_expired(story) || _likingIds.contains(story.id)) return;
+    HapticFeedback.selectionClick();
+    if (alreadyLiked) return;
+    setState(() {
+      _likingIds.add(story.id);
+      _likeBurst++;
+    });
+    _setPaused(true);
+    try {
+      await ref.read(dmProvider.notifier).likeStory(story);
+    } on DmException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _likingIds.remove(story.id));
+        if (_story.id == story.id) _setPaused(false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // A close-friends story is for them only: no screenshots of it either.
@@ -659,9 +689,20 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
                 if (_isOwn) ...[
                   Consumer(
                     builder: (context, ref, _) {
-                      final count = ref.watch(
-                        storyViewsProvider.select((s) => s.countOf(story.id)),
+                      final viewers = ref.watch(
+                        storyViewsProvider.select((s) => s.of(story.id)),
                       );
+                      final extraLikes = ref.watch(
+                        dmProvider.select((s) {
+                          final seen = {for (final v in viewers) v.pubkey};
+                          return s
+                              .storyLikers(story.id)
+                              .keys
+                              .where((k) => !seen.contains(k))
+                              .length;
+                        }),
+                      );
+                      final count = viewers.length + extraLikes;
                       return TextButton.icon(
                         onPressed: _showViewers,
                         icon: const Icon(
@@ -741,20 +782,59 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
               ),
             ),
           if (!expired && !covered && story.link != null) _viewPost(card),
+          if (!expired)
+            MoonBurst(
+              key: ValueKey('burst-${story.id}'),
+              trigger: _likeBurst,
+              size: 112,
+            ),
           if (canReply)
             Positioned(
               left: 16,
-              right: 16,
+              right: 12,
               bottom: bottom + 12,
-              child: OutlinedButton.icon(
-                onPressed: _reply,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  backgroundColor: Colors.black54,
-                  side: const BorderSide(color: Colors.white70),
-                ),
-                icon: const Icon(Icons.reply),
-                label: Text(context.l10n.replyToStory),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _reply,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        backgroundColor: Colors.black54,
+                        side: const BorderSide(color: Colors.white70),
+                      ),
+                      icon: const Icon(Icons.reply),
+                      label: Text(
+                        context.l10n.replyToStory,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final liked = ref.watch(
+                        dmProvider.select((s) => s.hasLikedStory(story.id)),
+                      );
+                      return IconButton(
+                        onPressed: () => _likeStory(liked),
+                        tooltip: liked
+                            ? context.l10n.storyLiked
+                            : context.l10n.likeStory,
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black54,
+                          side: BorderSide(
+                            color: liked
+                                ? const Color(0xFFFFC85A).withValues(alpha: 0.7)
+                                : Colors.white70,
+                          ),
+                        ),
+                        icon: MoonLikeIcon(liked: liked, size: 26),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
         ],

@@ -1868,4 +1868,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => '服务器没有给出明确答复。';
+
+  @override
+  String get likeStory => '赞这条动态';
+
+  @override
+  String get storyLiked => '已赞这条动态';
+
+  @override
+  String get likedYourStory => '赞了你的动态';
+
+  @override
+  String get youLikedStory => '你赞了这条动态';
+
+  @override
+  String get systemNotificationStoryLike => '赞了你的动态';
 }

@@ -540,5 +540,10 @@
   "storyCheckFiles": "Tjek filer",
   "storyCheckGone": "Serveren udleverer ikke længere filerne.",
   "storyCheckOnline": "Stadig online på {servers}.",
-  "storyCheckUnclear": "Serveren gav ikke et klart svar."
+  "storyCheckUnclear": "Serveren gav ikke et klart svar.",
+  "likeStory": "Synes godt om historie",
+  "storyLiked": "Synes godt om historien",
+  "likedYourStory": "Synes godt om din historie",
+  "youLikedStory": "Du syntes godt om historien",
+  "systemNotificationStoryLike": "synes godt om din historie"
 }

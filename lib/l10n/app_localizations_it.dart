@@ -1949,4 +1949,19 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Il server non ha dato una risposta chiara.';
+
+  @override
+  String get likeStory => 'Metti mi piace alla storia';
+
+  @override
+  String get storyLiked => 'Ti piace questa storia';
+
+  @override
+  String get likedYourStory => 'Ha messo mi piace alla tua storia';
+
+  @override
+  String get youLikedStory => 'Hai messo mi piace alla storia';
+
+  @override
+  String get systemNotificationStoryLike => 'ha messo mi piace alla tua storia';
 }

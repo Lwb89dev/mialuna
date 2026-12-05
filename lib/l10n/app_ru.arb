@@ -540,5 +540,10 @@
   "storyCheckFiles": "Проверить файлы",
   "storyCheckGone": "Сервер больше не отдаёт эти файлы.",
   "storyCheckOnline": "Всё ещё доступно на {servers}.",
-  "storyCheckUnclear": "Сервер не дал ясного ответа."
+  "storyCheckUnclear": "Сервер не дал ясного ответа.",
+  "likeStory": "Поставить лайк истории",
+  "storyLiked": "История понравилась",
+  "likedYourStory": "Оценил(а) вашу историю",
+  "youLikedStory": "Вы оценили историю",
+  "systemNotificationStoryLike": "оценил(а) вашу историю"
 }

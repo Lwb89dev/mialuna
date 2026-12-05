@@ -540,5 +540,10 @@
   "storyCheckFiles": "Pārbaudīt failus",
   "storyCheckGone": "Serveris šos failus vairs neizsniedz.",
   "storyCheckOnline": "Joprojām tiešsaistē: {servers}.",
-  "storyCheckUnclear": "Serveris nesniedza skaidru atbildi."
+  "storyCheckUnclear": "Serveris nesniedza skaidru atbildi.",
+  "likeStory": "Patīk stāsts",
+  "storyLiked": "Stāsts patika",
+  "likedYourStory": "Patika tavs stāsts",
+  "youLikedStory": "Tev patika stāsts",
+  "systemNotificationStoryLike": "patika tavs stāsts"
 }

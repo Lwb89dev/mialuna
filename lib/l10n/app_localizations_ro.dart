@@ -1955,4 +1955,19 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Serverul nu a dat un răspuns clar.';
+
+  @override
+  String get likeStory => 'Apreciază povestea';
+
+  @override
+  String get storyLiked => 'Poveste apreciată';
+
+  @override
+  String get likedYourStory => 'A apreciat povestea ta';
+
+  @override
+  String get youLikedStory => 'Ai apreciat povestea';
+
+  @override
+  String get systemNotificationStoryLike => 'a apreciat povestea ta';
 }

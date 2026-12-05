@@ -1887,4 +1887,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'サーバーから明確な応答がありませんでした。';
+
+  @override
+  String get likeStory => 'ストーリーにいいね';
+
+  @override
+  String get storyLiked => 'ストーリーにいいね済み';
+
+  @override
+  String get likedYourStory => 'あなたのストーリーにいいねしました';
+
+  @override
+  String get youLikedStory => 'ストーリーにいいねしました';
+
+  @override
+  String get systemNotificationStoryLike => 'があなたのストーリーにいいねしました';
 }

@@ -1950,4 +1950,19 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Palvelin ei antanut selvää vastausta.';
+
+  @override
+  String get likeStory => 'Tykkää tarinasta';
+
+  @override
+  String get storyLiked => 'Tykätty tarinasta';
+
+  @override
+  String get likedYourStory => 'Tykkäsi tarinastasi';
+
+  @override
+  String get youLikedStory => 'Tykkäsit tarinasta';
+
+  @override
+  String get systemNotificationStoryLike => 'tykkäsi tarinastasi';
 }

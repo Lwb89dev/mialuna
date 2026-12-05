@@ -1947,4 +1947,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get storyCheckUnclear => 'Сервер не дал ясного ответа.';
+
+  @override
+  String get likeStory => 'Поставить лайк истории';
+
+  @override
+  String get storyLiked => 'История понравилась';
+
+  @override
+  String get likedYourStory => 'Оценил(а) вашу историю';
+
+  @override
+  String get youLikedStory => 'Вы оценили историю';
+
+  @override
+  String get systemNotificationStoryLike => 'оценил(а) вашу историю';
 }
