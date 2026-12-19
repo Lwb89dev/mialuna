@@ -75,6 +75,9 @@ class DmMessage {
     'me': fromMe,
     'at': createdAt,
     'text': text,
+    // A message still on its way when the app closed may never have left:
+    // it comes back as failed, not as sent.
+    if (status != DmStatus.sent) 'status': DmStatus.failed.name,
     if (privateStoryQuote) 'privateStoryQuote': true,
     if (storyLike) 'storyLike': true,
     if (quotedEventId != null) 'quotedEventId': quotedEventId,
@@ -90,6 +93,9 @@ class DmMessage {
         fromMe: json['me'] as bool,
         createdAt: (json['at'] as num).toInt(),
         text: json['text'] as String,
+        status: json['status'] == DmStatus.failed.name
+            ? DmStatus.failed
+            : DmStatus.sent,
         privateStoryQuote: json['privateStoryQuote'] == true,
         storyLike: json['storyLike'] == true,
         quotedEventId: rawQuoted is String ? rawQuoted : null,
@@ -409,7 +415,17 @@ class DmController extends Notifier<DmState> {
         ref.read(muteProvider).contains(peer)) {
       return;
     }
-    if (_messages.containsKey(rumor.id)) return;
+    final known = _messages[rumor.id];
+    if (known != null) {
+      // Our own copy is only sent once a recipient relay took the message,
+      // so it proves a message shown as failed (or interrupted) did go out.
+      if (fromMe && known.status != DmStatus.sent) {
+        _messages[rumor.id] = known.copyWith(status: DmStatus.sent);
+        _publishState();
+        _scheduleSave();
+      }
+      return;
+    }
     final rawQuoted = rumor.firstTag('q');
     final quotedEventId = rawQuoted != null && _hex64.hasMatch(rawQuoted)
         ? rawQuoted
@@ -514,7 +530,10 @@ class DmController extends Notifier<DmState> {
     if (json is! Map) return;
     for (final raw in (json['messages'] as List? ?? const [])) {
       final m = DmMessage.fromJson(raw);
-      if (m != null) _messages[m.id] = m;
+      if (m == null || _messages.containsKey(m.id)) continue;
+      // A like that did not go out is not kept (see [_sendMessage]).
+      if (m.storyLike && m.status == DmStatus.failed) continue;
+      _messages[m.id] = m;
     }
     for (final id in (json['wraps'] as List? ?? const [])) {
       _seenWraps.add('$id');

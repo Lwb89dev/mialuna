@@ -260,6 +260,52 @@ void main() {
     },
   );
 
+  test('a failed message is still failed after a restart', () async {
+    final carol = NsecSigner.fromNsec(NsecSigner.generatePrivateKey());
+    final aliceApp = appFor(alice, relay, tmp);
+    aliceApp.listen(dmProvider, (_, _) {});
+    await eventually(() => aliceApp.read(dmProvider).inboxConfigured == true);
+    await expectLater(
+      aliceApp.read(dmProvider.notifier).send(carol.publicKey, 'ci sei?'),
+      throwsA(isA<DmException>()),
+    );
+    // Let the coalesced save write the inbox file.
+    await Future<void>.delayed(const Duration(milliseconds: 2500));
+    aliceApp.dispose();
+
+    final again = appFor(alice, relay, tmp);
+    again.listen(dmProvider, (_, _) {});
+    await eventually(
+      () => again.read(dmProvider).conversations[carol.publicKey] != null,
+    );
+    expect(
+      again
+          .read(dmProvider)
+          .conversations[carol.publicKey]!
+          .messages
+          .single
+          .status,
+      DmStatus.failed,
+    );
+  });
+
+  test('a message interrupted while sending comes back as failed', () {
+    const pending = DmMessage(
+      id: 'id',
+      peer: 'peer',
+      fromMe: true,
+      createdAt: 1,
+      text: 'ciao',
+      status: DmStatus.pending,
+    );
+    expect(DmMessage.fromJson(pending.toJson())!.status, DmStatus.failed);
+    expect(
+      DmMessage.fromJson(pending.copyWith(status: DmStatus.sent).toJson())!
+          .status,
+      DmStatus.sent,
+    );
+  });
+
   test(
     'history that predates the first sync does not count as unread',
     () async {

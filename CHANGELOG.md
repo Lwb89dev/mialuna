@@ -5,6 +5,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.32.1] — 2026-12-19 — Private messages keep their delivery status
+
+### Fixed
+
+- A private message that could not be delivered no longer turns into a sent
+  one after you restart the app. A message still on its way when the app was
+  closed comes back as failed, and goes back to sent as soon as its copy
+  reaches your account again.
+- A story like that did not go out is no longer remembered as already given,
+  so you can like the story again.
+
 ## [0.32.0] — 2026-12-05 — Story likes in private messages
 
 ### Added
